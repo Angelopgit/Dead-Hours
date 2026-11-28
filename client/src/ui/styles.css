@@ -434,7 +434,8 @@ body.touch-play .goals { display: none !important; }
 .gbar { flex: 1; height: 4px; background: rgba(255,255,255,0.1); border-radius: 1px; overflow: hidden; }
 .gbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.3s; }
 .gbar.low i { background: #e2725f; animation: pulse 0.9s ease-in-out infinite; }
-.car-state { margin-top: 0.4em; font-size: 0.6em; letter-spacing: 0.09em; color: var(--fg-faint); height: 1.2em; }
+/* Why the car is not moving (OUT OF GAS, ENGINE OFF): as large as the on-foot status line, as bright as the gauges. */
+.car-state { margin-top: 0.4em; font-size: 0.7em; letter-spacing: 0.09em; color: var(--fg-dim); height: 1.2em; }
 
 /* Hit confirmation and damage direction */
 .hitmarker { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
@@ -1006,6 +1007,8 @@ body.touch-play .hud.driving .weapon-panel, body.touch-play .hud.riding .car-pan
 body.touch-play .car-panel { bottom: auto; left: var(--col-l); top: calc(12px + env(safe-area-inset-top) + var(--vitals-h, 3em) + 0.5 * var(--u));
   transform: none; text-align: left; font-size: 0.8em; min-width: 0; width: var(--panel-w); }
 body.touch-play .car-name { white-space: normal; }
+/* The panel is 0.8 of the HUD's letter on a phone, which left its small lines at 6.7 to 7.2 px, under every other line there. */
+body.touch-play :is(.car-name, .car-gas, .car-state) { font-size: 0.8em; letter-spacing: 0.06em; }
 /* The timer, the warning and notices, one under another between the side columns, wrapped to fit. A notice takes
    the warning's row while it shows (no room for both above the thumb buttons on a phone). */
 body.touch-play .hud-top { display: flex; flex-direction: column; align-items: center; gap: 0.2em; position: absolute;

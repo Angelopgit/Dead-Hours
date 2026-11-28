@@ -951,5 +951,21 @@ check(none === null, 'nothing near: full speed');
   check(!loose.length, loose.length ? `chosen buttons that do not tell a screen reader they are chosen: ${loose.join(', ')}` : 'a chosen choice or tab tells a screen reader it is chosen (aria-pressed, aria-selected)');
 }
 
+// The driver's panel. Its status line (OUT OF GAS, ENGINE OFF: why the car is not moving) was the smallest and
+// faintest text on the HUD, 8.4 px, and on a phone, where the panel is 0.8 of the HUD's letter, its name, gas and
+// status lines came to 6.7 to 7.2 px, under every other line there. The status line is as large as the on-foot one
+// now and as bright as the gauges, and a phone's three lines are 0.8 of 0.8 of 14 px, just under 9 px.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const rule = (sel: string) => css.split('\n').find((l) => l.startsWith(`${sel} {`)) ?? '';
+  const em = (line: string) => Number(/font-size: ([\d.]+)em/.exec(line)?.[1] ?? 0);
+  const state = rule('.car-state'), stance = rule('.stance');
+  const phonePanel = /body\.touch-play \.car-panel \{[^}]*font-size: ([\d.]+)em/.exec(css);
+  const phone = rule('body.touch-play :is(.car-name, .car-gas, .car-state)');
+  check(em(state) >= em(stance) && em(stance) > 0 && state.includes('color: var(--fg-dim)')
+    && !!phonePanel && em(phone) * Number(phonePanel[1]) * 14 >= 8.9,
+    `the driver's status line is as large as the on-foot one (${em(state)}em) and as bright as the gauges; on a phone the panel's small lines are ${(em(phone) * Number(phonePanel?.[1] ?? 0) * 14).toFixed(2)} px`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
