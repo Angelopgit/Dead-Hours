@@ -16,8 +16,9 @@ function seg<T extends string | number>(options: [T, string][], get: () => T, se
   const render = () => {
     wrap.replaceChildren(
       ...options.map(([v, label]) =>
+        // aria-pressed tells a screen reader which choice is on (the highlight alone tells only the eye).
         h('button', {
-          class: get() === v ? 'on' : '',
+          class: get() === v ? 'on' : '', 'aria-pressed': String(get() === v),
           onclick: () => { set(v); audio.ui('click'); render(); },
         }, label),
       ),
@@ -113,7 +114,7 @@ export class SettingsPanel {
   readonly el: HTMLElement;
   private tab: Tab = 'graphics';
   private readonly body = h('div');
-  private readonly tabs = h('div', { class: 'tabs' });
+  private readonly tabs = h('div', { class: 'tabs', role: 'tablist' });
 
   constructor(private readonly input: Input, onClose: () => void) {
     this.el = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Settings' },
@@ -131,13 +132,13 @@ export class SettingsPanel {
   render(): void {
     const tabs: [Tab, string][] = [['graphics', 'Graphics'], ['audio', 'Audio'], ['voice', 'Voice'], ['controls', 'Controls'], ['accessibility', 'Accessibility']];
     this.tabs.replaceChildren(...tabs.map(([t, label]) =>
-      h('button', { class: `tab ${this.tab === t ? 'active' : ''}`, onclick: () => { this.tab = t; audio.ui('click'); this.render(); } }, label)));
+      h('button', { class: `tab ${this.tab === t ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === t), onclick: () => { this.tab = t; audio.ui('click'); this.render(); } }, label)));
     const content: HTMLElement[] = [];
     if (this.tab === 'graphics') {
       const presets: [GraphicsPreset, string][] = [['phone', 'Phone'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
       content.push(
         row('Preset', h('div', { class: 'seg' }, ...presets.map(([p, label]) => h('button', {
-          class: matchesPreset(p) ? 'on' : '',
+          class: matchesPreset(p) ? 'on' : '', 'aria-pressed': String(matchesPreset(p)),
           onclick: () => { settings.applyPreset(p); audio.ui('click'); this.render(); },
         }, label))), 'Phone favors a steady 30 FPS on mobile GPUs'),
         row('Resolution scale', slider(0.5, 1, 0.05, this.g('resolutionScale'), this.setG('resolutionScale'), pct)),
@@ -319,7 +320,7 @@ export class SettingsPanel {
         slider(0.03, 0.35, 0.01, () => c.padDeadzoneLook, (v) => set((s) => { s.padDeadzoneLook = v; }), pct), stickMeter('look')),
       'Raise it if the view drifts with the stick let go'),
       row('Layout', h('div', { class: 'seg' }, ...presets.map(([name, p]) => h('button', {
-        class: preset === name ? 'on' : '',
+        class: preset === name ? 'on' : '', 'aria-pressed': String(preset === name),
         onclick: () => { audio.ui('click'); set((s) => { s.padRemap = presetMap(name); s.padSwapSticks = p.sticks; }); this.render(); },
       }, p.label))), preset ? 'Tactical crouches on the right stick and swings on B. Southpaw moves with the right stick' : 'Custom: buttons moved below'),
       row('Swap sticks', toggle(() => settings.value.controls.padSwapSticks, (v) => { set((s) => { s.padSwapSticks = v; }); this.render(); }), 'Move with the right stick, look with the left'),

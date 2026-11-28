@@ -935,5 +935,21 @@ check(none === null, 'nothing near: full speed');
     'the on-screen keyboard plays one sound a press: a refused key only the back sound, and X and Y the click of their keys');
 }
 
+// Which choice is on was shown by a highlight only: a screen reader read a row of choices ("Off, Low, Med, High")
+// and a row of tabs without saying which one is chosen, in 28 places (settings, the boards, host a game, the armory).
+// A button that carries the `on` class says so with aria-pressed, and a tab is a tab that says whether it is selected.
+{
+  const loose: string[] = [];
+  for (const name of ['SettingsPanel', 'LeaderboardPanel', 'GunsmithPanel', 'OnlineMenu']) {
+    const lines = readFileSync(new URL(`../src/ui/${name}.ts`, import.meta.url), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (/class: [^,]*\? 'on' : ''|class: [^,]*\? '' : 'on'/.test(line) && !line.includes("'aria-pressed': String(")) loose.push(`${name}:${i + 1} (choice)`);
+      if (/class: `tab \$\{/.test(line) && !/role: 'tab', 'aria-selected': String\(/.test(line)) loose.push(`${name}:${i + 1} (tab)`);
+      if (/class: 'tabs[ ']/.test(line) && !line.includes("role: 'tablist'")) loose.push(`${name}:${i + 1} (tab row)`);
+    });
+  }
+  check(!loose.length, loose.length ? `chosen buttons that do not tell a screen reader they are chosen: ${loose.join(', ')}` : 'a chosen choice or tab tells a screen reader it is chosen (aria-pressed, aria-selected)');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

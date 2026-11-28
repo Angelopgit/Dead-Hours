@@ -24,7 +24,7 @@ const PROVIDER_NAMES: Record<Provider, string> = { google: 'Google', discord: 'D
  */
 export class LeaderboardPanel {
   readonly el: HTMLElement;
-  private readonly tabs = h('div', { class: 'tabs' });
+  private readonly tabs = h('div', { class: 'tabs', role: 'tablist' });
   private readonly body = h('div', { class: 'board' });
   private boards: { survival: BoardEntry[]; kills: BoardEntry[] } | null = null;
   private failed = false;
@@ -60,7 +60,7 @@ export class LeaderboardPanel {
 
   private render(): void {
     const tab = (id: Tab, label: string) => h('button', {
-      class: `tab ${this.tab === id ? 'active' : ''}`,
+      class: `tab ${this.tab === id ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === id),
       onclick: () => { audio.ui('click'); this.tab = id; this.render(); },
     }, label);
     this.tabs.replaceChildren(tab('survival', 'Longest survival'), tab('kills', 'Most kills'), tab('you', 'Your survivor'));

@@ -46,7 +46,7 @@ export class GunsmithPanel {
   readonly labels = h('div', { class: 'gs-labels' });
   private weapon: WeaponId;
   private slot: BuildSlot = 'optic';
-  private readonly weaponTabs = h('div', { class: 'tabs gs-weapons' });
+  private readonly weaponTabs = h('div', { class: 'tabs gs-weapons', role: 'tablist' });
   private readonly slotTabs = h('div', { class: 'gs-slots' });
   private readonly list = h('div', { class: 'gs-options' });
   private readonly effects = h('div', { class: 'gs-effects' });
@@ -112,7 +112,7 @@ export class GunsmithPanel {
     const u = this.unlocks();
     this.level.replaceChildren(levelBar(this.xp()));
     this.weaponTabs.replaceChildren(...this.weapons.map((id) => h('button', {
-      class: `tab ${id === this.weapon ? 'active' : ''}`,
+      class: `tab ${id === this.weapon ? 'active' : ''}`, role: 'tab', 'aria-selected': String(id === this.weapon),
       onclick: () => { audio.ui('click'); this.selectWeapon(id); },
     }, WEAPONS[id].model)));
     const slots = (Object.keys(SLOT_LABELS) as BuildSlot[]).filter((s) => fitsOf(this.weapon, s).length > 1);
@@ -121,7 +121,7 @@ export class GunsmithPanel {
     this.slotTabs.replaceChildren(...slots.map((s) => {
       const fitted = fitsOf(this.weapon, s).find((o) => o.id === build[s]);
       return h('button', {
-        class: `gs-slot ${s === this.slot ? 'on' : ''}`,
+        class: `gs-slot ${s === this.slot ? 'on' : ''}`, 'aria-pressed': String(s === this.slot),
         onclick: () => { audio.ui('click'); this.selectSlot(s); },
         onmouseenter: () => audio.ui('hover'),
       }, h('small', {}, SLOT_LABELS[s].toUpperCase()), fitted?.label ?? '');
@@ -133,7 +133,7 @@ export class GunsmithPanel {
       const lock = mine ? '' : o.source === 'supporter' ? 'SUPPORTER PACK' : `LEVEL ${o.level}`;
       const want = { ...build, [this.slot]: o.id };
       return h('button', {
-        class: `gs-option ${on ? 'on' : ''} ${mine ? '' : 'locked'}`,
+        class: `gs-option ${on ? 'on' : ''} ${mine ? '' : 'locked'}`, 'aria-pressed': String(on),
         'aria-disabled': mine ? 'false' : 'true',
         onmouseenter: () => { audio.ui('hover'); this.cb.onPreview(this.weapon, want); this.showEffects(want); },
         onmouseleave: () => { this.cb.onPreview(this.weapon, null); this.showEffects(this.builds(this.weapon)); },
@@ -159,7 +159,7 @@ export class GunsmithPanel {
     this.labelEls.clear();
     for (const s of slots) {
       const el = h('button', {
-        class: `gs-label ${s === this.slot ? 'on' : ''}`,
+        class: `gs-label ${s === this.slot ? 'on' : ''}`, 'aria-pressed': String(s === this.slot),
         // Hidden until the stage has placed it over its fitting: new labels all sat in the top corner until then.
         style: 'display:none',
         onclick: () => { audio.ui('click'); this.selectSlot(s); },
