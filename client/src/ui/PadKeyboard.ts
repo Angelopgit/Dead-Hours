@@ -49,10 +49,11 @@ export class PadKeyboard {
 
   private constructor(private readonly input: HTMLInputElement, private readonly onClose?: (submitted: boolean) => void) {
     this.selected = input.value !== '';
-    const key = (label: string, onPress: () => void, cls = '') => h('button', {
+    // One press, one sound: the click, unless the press was refused (the box is full, which plays the back sound).
+    const key = (label: string, onPress: () => unknown, cls = '') => h('button', {
       class: `osk-key ${cls}`, type: 'button',
       onmouseenter: () => audio.ui('hover'),
-      onclick: () => { audio.ui('click'); onPress(); },
+      onclick: () => { if (onPress() !== false) audio.ui('click'); },
     }, label) as HTMLButtonElement;
     const rows = ROWS.map((row) => h('div', { class: 'osk-row' }, ...[...row].map((c) => {
       const b = key(c, () => this.type(this.shift && isLetter(c) ? c.toUpperCase() : c));
@@ -61,7 +62,7 @@ export class PadKeyboard {
     })));
     this.shiftKey = key('⇧', () => this.setShift(!this.shift), 'wide');
     this.shiftKey.setAttribute('aria-label', 'Shift');
-    const back = key('⌫', () => this.backspace(), 'wide');
+    const back = key('⌫', () => this.erase(), 'wide');
     back.setAttribute('aria-label', 'Delete');
     this.el = h('div', { class: 'osk', role: 'dialog', 'aria-label': 'Keyboard' },
       h('div', { class: 'osk-field' },
@@ -71,7 +72,7 @@ export class PadKeyboard {
       ...rows,
       h('div', { class: 'osk-row' },
         this.shiftKey,
-        key('SPACE', () => this.space(), 'space'),
+        key('SPACE', () => this.addSpace(), 'space'),
         back,
         key('DONE', () => this.close(true), 'wide done'),
       ),
@@ -98,16 +99,17 @@ export class PadKeyboard {
     this.refresh();
   }
 
-  /** Puts text into the box as typing would (as much as fits). */
-  private write(value: string): void {
+  /** Puts text into the box as typing would. A full box takes no more: that plays the back sound and says false. */
+  private write(value: string): boolean {
     const max = this.input.maxLength > 0 ? this.input.maxLength : Infinity;
     if (value.length > max) {
       audio.ui('back');
-      return;
+      return false;
     }
     this.input.value = value;
     this.input.dispatchEvent(new Event('input', { bubbles: true }));
     this.refresh();
+    return true;
   }
 
   /** Capitals at the start of a word. */
@@ -122,22 +124,35 @@ export class PadKeyboard {
     return v;
   }
 
-  private type(c: string): void {
-    this.write(this.base() + c);
+  private type(c: string): boolean {
+    const ok = this.write(this.base() + c);
     if (isLetter(c)) this.setShift(false);
+    return ok;
   }
 
-  space(): void {
-    this.write(`${this.base()} `);
+  private addSpace(): boolean {
+    const ok = this.write(`${this.base()} `);
     this.setShift(this.wordStart());
+    return ok;
   }
 
-  backspace(): void {
+  private erase(): boolean {
     // Deleting a selection clears it.
     const all = this.selected;
     const v = this.base();
-    this.write(all ? '' : v.slice(0, -1));
+    const ok = this.write(all ? '' : v.slice(0, -1));
     this.setShift(this.wordStart());
+    return ok;
+  }
+
+  /** Y on the controller: sounds like the SPACE key it stands in for. */
+  space(): void {
+    if (this.addSpace()) audio.ui('click');
+  }
+
+  /** X on the controller: sounds like the delete key it stands in for. */
+  backspace(): void {
+    if (this.erase()) audio.ui('click');
   }
 
   private refresh(): void {

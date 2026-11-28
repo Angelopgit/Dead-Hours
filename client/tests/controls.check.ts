@@ -922,5 +922,18 @@ check(none === null, 'nothing near: full speed');
     'BACK on HOST A GAME and the creator\'s DONE play the back sound, and nothing with it');
 }
 
+// The controller's on-screen keyboard: one press, one sound. A key pressed with the box full played the click and
+// the back sound (the refusal) on top of each other, and X (delete) and Y (space) made no sound while the keys they
+// stand in for click. A key clicks only when its press was taken, and X and Y click as their keys do.
+{
+  const osk = readFileSync(new URL('../src/ui/PadKeyboard.ts', import.meta.url), 'utf8');
+  const write = /\n {2}private write\(value: string\): boolean \{[\s\S]*?\n {2}\}/.exec(osk)?.[0] ?? '';
+  check(/onclick: \(\) => \{ if \(onPress\(\) !== false\) audio\.ui\('click'\); \}/.test(osk)
+    && /audio\.ui\('back'\);\s*return false;/.test(write) && /return true;\s*\}$/.test(write)
+    && /\n {2}space\(\): void \{\s*if \(this\.addSpace\(\)\) audio\.ui\('click'\);/.test(osk)
+    && /\n {2}backspace\(\): void \{\s*if \(this\.erase\(\)\) audio\.ui\('click'\);/.test(osk),
+    'the on-screen keyboard plays one sound a press: a refused key only the back sound, and X and Y the click of their keys');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
