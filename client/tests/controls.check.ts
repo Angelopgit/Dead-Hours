@@ -961,7 +961,8 @@ check(none === null, 'nothing near: full speed');
   const em = (line: string) => Number(/font-size: ([\d.]+)em/.exec(line)?.[1] ?? 0);
   const state = rule('.car-state'), stance = rule('.stance');
   const phonePanel = /body\.touch-play \.car-panel \{[^}]*font-size: ([\d.]+)em/.exec(css);
-  const phone = rule('body.touch-play :is(.car-name, .car-gas, .car-state)');
+  // (The MPH beside the speed was left at 6.9 px by the first fix: it is one of the small lines too.)
+  const phone = rule('body.touch-play :is(.car-name, .car-speed small, .car-gas, .car-state)');
   check(em(state) >= em(stance) && em(stance) > 0 && state.includes('color: var(--fg-dim)')
     && !!phonePanel && em(phone) * Number(phonePanel[1]) * 14 >= 8.9,
     `the driver's status line is as large as the on-foot one (${em(state)}em) and as bright as the gauges; on a phone the panel's small lines are ${(em(phone) * Number(phonePanel?.[1] ?? 0) * 14).toFixed(2)} px`);
