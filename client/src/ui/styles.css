@@ -112,6 +112,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   vertical-align: middle; display: inline-block; white-space: nowrap; max-width: calc(100% - 1em); overflow: hidden; text-overflow: ellipsis; }
 .menu-sub { margin: 0.2em 0 0.8em 1.2em; display: flex; flex-direction: column; gap: 0.05em; overflow: hidden; }
 .menu-sub .menu-item { font-size: 1.1em; letter-spacing: 0.07em; padding: 0.3em 0 0.3em 0.1em; }
+/* A note is half its item's letter, and the items under PLAY are smaller: their notes came to 7.7 px (6.7 px in a
+   short window). They are as large as the notes beside the other items now. */
+.menu-sub .menu-item .tag { font-size: 0.7em; }
 /* The survivor's name, right on the menu (NameField; the creator has the same box): an underlined line that
    reads as part of the menu, with a pen to say it can be typed into. It takes some of the gap under the
    subtitle, and asks for a name until one is picked. */
@@ -1070,6 +1073,9 @@ body.touch-play .spectate:not(.net-lost) { left: auto; right: calc(16px + env(sa
   .menu-main, .menu > .menu-main { top: 12px; bottom: 12px; scrollbar-width: none; }
   .menu-item { font-size: 1.2em; padding-top: 0.25em; padding-bottom: 0.25em; }
   .menu-sub .menu-item { font-size: 0.95em; }
+  /* The smaller items here left the notes beside them at 8.4 and 6.7 px: about 10 px, both. */
+  .menu-item .tag { font-size: 0.6em; }
+  .menu-sub .menu-item .tag { font-size: 0.75em; }
   .menu-footer, .menu-hint { display: none; }
   .panel { max-height: 92vh; padding: 1em 1.2em; }
   .panel h2 { margin-bottom: 0.6em; }

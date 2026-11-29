@@ -978,5 +978,22 @@ check(none === null, 'nothing near: full speed');
     'a teammate\'s name tag adds their state after a comma (MARA, DOWN, HELP THEM), and no text in the stylesheet has a middle dot');
 }
 
+// The note beside a menu item ("on your own", "by code, or an open game") is sized from its item, half its letter.
+// The items under PLAY are smaller, so their notes came to 7.7 px, and in a short window (a phone on its side),
+// where every item is smaller, to 6.7 px with the other notes at 8.4 px. They are sized to about 10 px or more now.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const em = (re: RegExp, from = css) => Number(re.exec(from)?.[1] ?? 0);
+  // (The short-window block that sizes the menu's items; there are others for the HUD.)
+  const short = [...css.matchAll(/@media \(max-height: 500px\) \{[\s\S]*?\n\}/g)].map((m) => m[0]).find((b) => b.includes('\n  .menu-item {')) ?? '';
+  const sizes = [
+    14 * em(/\n\.menu-item \{[^}]*font-size: ([\d.]+)em/) * em(/\n\.menu-item \.tag \{[^}]*font-size: ([\d.]+)em/),
+    14 * em(/\n\.menu-sub \.menu-item \{[^}]*font-size: ([\d.]+)em/) * em(/\n\.menu-sub \.menu-item \.tag \{ font-size: ([\d.]+)em/),
+    14 * em(/\n {2}\.menu-item \{ font-size: ([\d.]+)em/, short) * em(/\n {2}\.menu-item \.tag \{ font-size: ([\d.]+)em/, short),
+    14 * em(/\n {2}\.menu-sub \.menu-item \{ font-size: ([\d.]+)em/, short) * em(/\n {2}\.menu-sub \.menu-item \.tag \{ font-size: ([\d.]+)em/, short),
+  ];
+  check(sizes.every((px) => px >= 9.9), `the notes beside menu items are ${sizes.map((px) => px.toFixed(1)).join(', ')} px (items, items under PLAY, and both in a short window)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
