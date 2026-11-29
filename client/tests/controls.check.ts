@@ -967,5 +967,16 @@ check(none === null, 'nothing near: full speed');
     `the driver's status line is as large as the on-foot one (${em(state)}em) and as bright as the gauges; on a phone the panel's small lines are ${(em(phone) * Number(phonePanel?.[1] ?? 0) * 14).toFixed(2)} px`);
 }
 
+// The name tag over a teammate adds their state from the stylesheet, and those three lines still chained it with
+// middle dots ("MARA · DOWN · HELP THEM") where docs/style.md asks for a comma. No text the stylesheet writes
+// holds a middle dot now.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const written = [...css.matchAll(/content: '([^']*)'/g)].map((m) => m[1]);
+  const after = (cls: string) => new RegExp(`\\n\\.name-tag\\.${cls} span::after \\{ content: '([^']*)'`).exec(css)?.[1];
+  check(written.length >= 4 && !written.some((t) => t.includes('·')) && after('down') === ', DEAD' && after('downed') === ', DOWN, HELP THEM' && after('reviving') === ', REVIVING',
+    'a teammate\'s name tag adds their state after a comma (MARA, DOWN, HELP THEM), and no text in the stylesheet has a middle dot');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
