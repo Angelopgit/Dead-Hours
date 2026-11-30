@@ -108,7 +108,7 @@ export class ResultsScreen {
           cell('ACCURACY', acc),
           cell('DAMAGE DEALT', String(Math.round(s.damageDealt))),
           cell('SUPPLIES', String(s.suppliesCollected)),
-          cell('ARMS TORN OFF', String(s.limbsSevered)),
+          cell('LIMBS TORN OFF', String(s.limbsSevered)),
           cell('LIMB KILLS', String(s.limbKills)),
           ...(s.revives ? [cell('REVIVES', String(s.revives))] : []),
           cell('DAMAGE TAKEN', String(Math.round(s.damageTaken))),
@@ -158,7 +158,7 @@ export class TeamResults {
         h('div', {}, 'SURVIVED', h('b', {}, clock(r.survived))),
         h('div', {}, 'KILLS', h('b', {}, String(r.stats.kills))),
         h('div', {}, 'HEADSHOTS', h('b', {}, String(r.stats.headshots))),
-        h('div', {}, 'ARMS', h('b', {}, String(r.stats.limbsSevered))),
+        h('div', {}, 'LIMBS', h('b', {}, String(r.stats.limbsSevered))),
         h('div', {}, 'XP', h('b', {}, r.xp ? `+${r.xp}` : '—')),
       );
     });

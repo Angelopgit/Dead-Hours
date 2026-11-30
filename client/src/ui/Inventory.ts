@@ -118,7 +118,7 @@ export class Inventory {
       cell('DAMAGE DEALT', String(Math.round(s.damageDealt))),
       cell('SUPPLIES', String(s.suppliesCollected)),
       cell('DAMAGE TAKEN', String(Math.round(s.damageTaken))),
-      cell('ARMS TORN OFF', String(s.limbsSevered)),
+      cell('LIMBS TORN OFF', String(s.limbsSevered)),
       cell('LIMB KILLS', String(s.limbKills)),
       ...(s.revives ? [cell('REVIVES', String(s.revives))] : []),
       cell('SHOTS FIRED', String(s.shotsFired)),

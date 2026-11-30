@@ -36,7 +36,7 @@ A player's first two nights (`client/src/gameplay/FirstNight.ts`, kept in local 
 
 ## Progression
 
-Every night earns XP (`shared/src/config/progression.ts`): time survived, kills, headshots, arms torn off, arm kills, supplies found and night goals. Levels run 1 to 50 and each one opens attachments and finishes for the guns you can start with (not the machete or the supply-drop guns).
+Every night earns XP (`shared/src/config/progression.ts`): time survived, kills, headshots, limbs torn off, limb kills, supplies found and night goals. Levels run 1 to 50 and each one opens attachments and finishes for the guns you can start with (not the machete or the supply-drop guns).
 
 - Optics (red dot, holographic, 3× prism, 6× scope), muzzle devices (suppressor, compensator, full choke), underbarrel (vertical grip, angled grip, laser), magazines (extended, fast) and eleven finishes. Each attachment changes the gun's numbers both ways, for example a suppressor cuts the noise zombies hear by 60% but costs damage and range. Finishes are cosmetic.
 - Main menu → **Loadout** is the armory: a 3D gun on a turntable with clickable fitting labels, the options for each slot (locked ones say the level they open at), what each change does, and the unlock track.

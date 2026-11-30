@@ -1616,8 +1616,13 @@ section('Severed legs and crawlers');
   sp.health = PLAYER.maxHealth;
   const c = place('walker', 0, -4);
   c.facing = 0;
+  const tornBefore = sp.stats.limbsSevered;
   sim.severLeg(sp, c, 'legL', 'hip', { x: 0, y: 0, z: 1 }, false, 30, false);
   check(c.crawling && c.legs.legL === 'hip' && sim.limbs.some((l) => l.arm === 'legL'), 'severLeg (for blasts and blades) takes a leg off directly');
+  // A leg counts in the same stat as an arm, so what the game calls that stat must not say "arms".
+  const xpLabels = runXp(0, { kills: 0, headshots: 0, limbsSevered: 1, limbKills: 1, suppliesCollected: 0 }).parts.map((part) => part.label);
+  check(sp.stats.limbsSevered === tornBefore + 1 && xpLabels.length === 2 && !xpLabels.some((l) => /\barms?\b/i.test(l)),
+    `a leg taken off counts as a limb torn off, and the XP lines call them limbs (${xpLabels.join(', ')})`);
   const startD = Math.hypot(c.pos.x - sp.motion.pos.x, c.pos.z - sp.motion.pos.z);
   c.target = 'p1';
   c.lastKnown = { ...sp.motion.pos };

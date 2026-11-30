@@ -121,7 +121,7 @@ export class LeaderboardPanel {
             stat('BEST KILLS', String(p.stats.bestKills)),
             stat('KILLS', String(p.stats.kills)),
             stat('HEADSHOTS', String(p.stats.headshots)),
-            stat('ARMS TORN OFF', String(p.stats.limbsSevered)),
+            stat('LIMBS TORN OFF', String(p.stats.limbsSevered)),
             stat('TIME SURVIVED', longClock(p.stats.timeSurvived)),
             stat('SURVIVAL PLACE', p.rankSurvival ? `#${p.rankSurvival}` : '—'),
             stat('KILLS PLACE', p.rankKills ? `#${p.rankKills}` : '—'),

@@ -38,8 +38,9 @@ export function runXp(survived: number, s: Pick<PlayerStats, 'kills' | 'headshot
     { label: 'Survived', xp: Math.floor(Math.max(0, survived) * XP.perSecond) },
     { label: 'Kills', xp: s.kills * XP.kill },
     { label: 'Headshots', xp: s.headshots * XP.headshot },
-    { label: 'Arms severed', xp: s.limbsSevered * XP.limbSevered },
-    { label: 'Arm kills', xp: s.limbKills * XP.limbKill },
+    // (Legs count too: a leg shot or blown off is a limb torn off, and its kills are limb kills.)
+    { label: 'Limbs torn off', xp: s.limbsSevered * XP.limbSevered },
+    { label: 'Limb kills', xp: s.limbKills * XP.limbKill },
     { label: 'Supplies', xp: s.suppliesCollected * XP.supply },
     { label: 'Night goals', xp: Math.min(GOALS_PER_NIGHT, s.goals ?? 0) * XP.goal },
   ].filter((p) => p.xp > 0);

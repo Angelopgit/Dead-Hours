@@ -996,5 +996,17 @@ check(none === null, 'nothing near: full speed');
   check(sizes.every((px) => px >= 9.9), `the notes beside menu items are ${sizes.map((px) => px.toFixed(1)).join(', ')} px (items, items under PLAY, and both in a short window)`);
 }
 
+// Legs come off too (crawlers), and the sim counts them in the same stat as arms: the bag, the results, the team
+// results and the board still called it ARMS TORN OFF, so five legs blown off read as five arms.
+{
+  const wrong: string[] = [];
+  for (const name of ['Inventory', 'ResultsScreen', 'LeaderboardPanel', 'LoadoutPanel']) {
+    readFileSync(new URL(`../src/ui/${name}.ts`, import.meta.url), 'utf8').split('\n').forEach((line, i) => {
+      if ((line.includes('limbsSevered') && /'[^']*\bARMS?\b[^']*'/.test(line)) || /\barms torn off\b/i.test(line)) wrong.push(`${name}:${i + 1}`);
+    });
+  }
+  check(!wrong.length, wrong.length ? `the limbs torn off stat (arms and legs) is still called arms at: ${wrong.join(', ')}` : 'the stat that counts arms and legs torn off is called limbs wherever it is shown');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

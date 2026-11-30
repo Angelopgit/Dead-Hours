@@ -112,7 +112,7 @@ export class LoadoutPanel {
       h('h3', {}, `Unlocks (you are level ${level})`),
       h('ol', {}, ...rows),
       h('p', { class: 'gs-hint' }, account.profile
-        ? 'XP comes from every night: time survived, kills, headshots, arms torn off and supplies found. Supporter finishes come with the Supporter Pack.'
+        ? 'XP comes from every night: time survived, kills, headshots, limbs torn off and supplies found. Supporter finishes come with the Supporter Pack.'
         : 'Not connected to the game server: XP from solo nights is kept in this browser until it is.'),
     );
   }
