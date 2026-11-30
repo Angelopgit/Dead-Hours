@@ -77,7 +77,7 @@ export interface PlayerStats {
   damageDealt: number;
   suppliesCollected: number;
   damageTaken: number;
-  /** Arms shot or cut off zombies. */
+  /** Arms and legs shot, cut or blown off zombies, whether or not it killed them. */
   limbsSevered: number;
   /** Zombies beaten to death with a severed arm. */
   limbKills: number;

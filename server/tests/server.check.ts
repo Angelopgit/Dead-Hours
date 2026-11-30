@@ -20,6 +20,7 @@ import {
   decodeBuild, defaultBuild, encodeBuild, encodeLoadout, decodeLoadout, runXp, WEAPONS,
 } from '@dead-hours/shared';
 import { TURN_TTL, iceConfig } from '../src/net/ice';
+import { plausibleRun } from '../src/net/plausible';
 
 let failures = 0;
 let passes = 0;
@@ -523,6 +524,13 @@ try {
   const ok = await solo(300, 40);
   check(ok.status === 200 && ok.body?.rankSurvival === 1, 'a plausible solo run is ranked');
   check((await solo(320, 41)).status === 429, 'runs can\'t be posted back to back');
+  // Limbs come off zombies that live on (sim.check: a walker loses both arms to the machete and
+  // lives), so a run is not refused for having more of them than its kills would explain.
+  const limbRun = (survived: number, kills: number, limbsSevered: number) => plausibleRun({ survived, stats: { kills, headshots: 0, shotsFired: 0, shotsHit: 0, damageDealt: limbsSevered * 30, suppliesCollected: 0, damageTaken: 100, limbsSevered, limbKills: 0 } });
+  check(limbRun(62, 0, 8)?.stats.limbsSevered === 8, 'a run that cut both arms off four walkers and killed none is kept');
+  check(limbRun(300, 12, 40)?.stats.limbsSevered === 40, 'so is one whose teammates finished most of what it maimed');
+  const most = (3 + 100 * 1.5) * 4;
+  check(limbRun(100, 0, most) !== null && limbRun(100, 0, most + 1) === null && limbRun(100, 153, most + 1) === null, `more than four limbs for every zombie a night that long could hold is refused (${most} in 100 s)`);
   const board2 = (await api('/api/leaderboard')).body;
   check(board2?.survival?.[0]?.name === 'Charlie' && board2.survival[0].mode === 'solo', 'solo runs are marked solo on the board');
   check(board2?.survival?.[0]?.signedIn === false, 'guest runs are not marked as signed in');

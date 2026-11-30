@@ -2,6 +2,9 @@ import { COMBAT, GAME, type PlayerStats } from '@dead-hours/shared';
 
 const STAT_KEYS: (keyof PlayerStats)[] = ['kills', 'headshots', 'shotsFired', 'shotsHit', 'damageDealt', 'suppliesCollected', 'damageTaken', 'limbsSevered', 'limbKills'];
 
+/** Limbs a zombie has to lose: two arms and two legs. */
+const LIMBS_EACH = 4;
+
 /** A run with nothing in it. */
 export const NO_STATS: PlayerStats = { ...Object.fromEntries(STAT_KEYS.map((k) => [k, 0])), revives: 0, goals: 0 } as PlayerStats;
 
@@ -29,10 +32,15 @@ export function plausibleRun(body: unknown): { survived: number; stats: PlayerSt
   // Teammates picked up (none alone): each takes a few seconds of holding.
   const revives = b.stats.revives;
   stats.revives = typeof revives === 'number' && Number.isFinite(revives) ? Math.max(0, Math.min(Math.floor(played / 4), Math.floor(revives))) : 0;
-  if (stats.kills > 3 + survived * 1.5) return null;
+  // The most zombies a night that long can put in front of one survivor.
+  const zombies = 3 + survived * 1.5;
+  if (stats.kills > zombies) return null;
   if (stats.headshots > stats.kills || stats.limbKills > stats.kills || stats.shotsHit > stats.shotsFired) return null;
   if (stats.shotsFired > played * 16) return null;
-  if (stats.limbsSevered > stats.kills * 2 + 6) return null;
+  // Limbs are held to those zombies, not to this survivor's kills: a zombie has two arms and two
+  // legs to lose and lives through losing them (a machete chop takes an arm, a shot leg leaves a
+  // crawler), and it may be left alive or finished by a teammate.
+  if (stats.limbsSevered > zombies * LIMBS_EACH) return null;
   if (stats.suppliesCollected > played / 2 + COMBAT.crateUses * 20) return null;
   return { survived, stats };
 }

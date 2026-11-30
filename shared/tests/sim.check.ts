@@ -1449,8 +1449,13 @@ section('Severed arms');
     return run(sim, 0.6).events;
   };
   const w5 = sim.spawnZombie('walker', { x: standAt.x - 1.2, y: standAt.y + 0.02, z: standAt.z }, 'idle');
+  const cutBefore = sp.stats.limbsSevered, killsBefore = sp.stats.kills;
   let ev = chop(w5, 'armL');
   check(ev.some((e) => e.type === 'limbSevered' && e.melee && e.arm === 'armL') && w5.alive, 'one machete chop takes off a walker\'s arm');
+  // Limbs are not tied to kills (the server's run filter must not assume they are).
+  chop(w5, 'armR');
+  check(w5.alive && !w5.canLose('armL') && !w5.canLose('armR') && sp.stats.limbsSevered === cutBefore + 2 && sp.stats.kills === killsBefore,
+    `a second chop takes the other arm and it still lives: two limbs torn off, no kill (health ${Math.round(w5.health)})`);
   w5.removeBody();
   sim.zombies.length = 0;
   const b5 = sim.spawnZombie('brute', { x: standAt.x - 1.3, y: standAt.y + 0.02, z: standAt.z }, 'idle');
