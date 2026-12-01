@@ -4,6 +4,7 @@ import {
 } from '@dead-hours/shared';
 import { settings } from '../core/Settings';
 import { HTTP_URL, net } from './Net';
+import { RUN_RETRY, RUN_WITHIN, unreachable, withRetry } from './retry';
 
 const STORAGE_KEY = 'deadhours.player.v1';
 /** The sign-in session and who it is (see server/src/net/auth.ts). */
@@ -297,18 +298,23 @@ class Account {
       this.emit();
       return { rankSurvival: null, rankKills: null, gained, offline: true };
     };
-    if (!(await net.check())) return offline();
+    // (Asked again unless it was there a moment ago: one failed request must not keep every later
+    // night of this visit off the server.)
+    if (!(await net.check(net.status !== 'online'))) return offline();
     const p = settings.value.profile;
     try {
-      const r = await net.api<Ranks & { gained?: number; xp?: number }>('/api/runs', {
+      // Out of reach for a moment (a dropped connection, the server restarting): sent again a few
+      // times before the run is given up, all inside the time the server keeps between one
+      // player's runs, so a run that did arrive is not counted twice.
+      const r = await withRetry(() => net.api<Ranks & { gained?: number; xp?: number }>('/api/runs', {
         method: 'POST', ...this.auth,
         body: { name: p.name, appearance: encodeAppearance(sanitizeAppearance(p.appearance)), survived, stats },
-      });
+      }), unreachable, RUN_RETRY, RUN_WITHIN);
       if (this.profile && typeof r.xp === 'number') this.profile.xp = r.xp;
       void this.sync();
       return { rankSurvival: r.rankSurvival, rankKills: r.rankKills, gained: r.gained ?? 0, offline: false };
     } catch {
-      // Refused (too many runs, not plausible): nothing saved.
+      // Refused (too many runs, not plausible) or still out of reach: nothing saved.
       return { rankSurvival: null, rankKills: null, gained: 0, offline: false };
     }
   }

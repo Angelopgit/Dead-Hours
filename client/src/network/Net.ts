@@ -74,6 +74,8 @@ export const net = {
     }
     const body = (await r.json().catch(() => null)) as (T & { error?: string }) | null;
     if (!r.ok) throw new ApiError(r.status, body?.error ?? `ERROR ${r.status}`);
+    // It answered: there again after a request that could not reach it.
+    status = 'online';
     return body as T;
   },
 };

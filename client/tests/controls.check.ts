@@ -1008,5 +1008,38 @@ check(none === null, 'nothing near: full speed');
   check(!wrong.length, wrong.length ? `the limbs torn off stat (arms and legs) is still called arms at: ${wrong.join(', ')}` : 'the stat that counts arms and legs torn off is called limbs wherever it is shown');
 }
 
+// A solo run was sent to the server once: a connection that dropped for a moment, or the server restarting, lost the
+// night's XP ("NO XP SAVED FOR THIS RUN"), and every later night of that visit was not even sent.
+{
+  const { RUN_RETRY, RUN_WITHIN, unreachable, withRetry } = await import('../src/network/retry');
+  // A clock the test moves: each failed try takes `takes` seconds to fail.
+  const trial = (fails: number, status: number, takes = 0) => {
+    let n = 0, t = 0;
+    const starts: number[] = [];
+    const clock = { sleep: async (s: number) => { t += s; }, now: () => t };
+    const send = async () => { starts.push(t); if (++n <= fails) { t += takes; throw Object.assign(new Error('x'), { status }); } return n; };
+    return { run: () => withRetry(send, unreachable, RUN_RETRY, RUN_WITHIN, clock).then((v) => v, () => null), starts };
+  };
+  const once = trial(1, 0);
+  check((await once.run()) === 2 && once.starts.join() === `0,${RUN_RETRY[0]}`, `a run that could not reach the server is sent again (after ${RUN_RETRY[0]} s)`);
+  const down = trial(99, 502);
+  check((await down.run()) === null && down.starts.length === RUN_RETRY.length + 1, `with the server still away it is given up after ${down.starts.length} tries (at ${down.starts.join(', ')} s)`);
+  const refused = trial(99, 422), busy = trial(99, 429);
+  check((await refused.run()) === null && (await busy.run()) === null && refused.starts.length === 1 && busy.starts.length === 1, 'a run the server refused is not sent again');
+  // If a try arrived and only its answer was lost, the copies after it must land inside the gap the server keeps
+  // between one player's runs (they are refused there), however slowly each try fails.
+  const api = readFileSync(new URL('../../server/src/net/api.ts', import.meta.url), 'utf8');
+  const gap = Number(/lastRun\.get\(key\) \?\? 0\) < ([\d_]+)/.exec(api)?.[1].replace(/_/g, '') ?? 0) / 1000;
+  const slow = [0, 1, 3, 5, 9, 30].map((takes) => { const x = trial(99, 0, takes); return x.run().then(() => Math.max(...x.starts)); });
+  const latest = Math.max(...(await Promise.all(slow)));
+  check(gap > 0 && RUN_WITHIN < gap && latest < RUN_WITHIN, `no try begins later than ${latest} s after the first, inside the ${gap} s the server keeps between a player's runs (no run counted twice)`);
+  const account = readFileSync(new URL('../src/network/Account.ts', import.meta.url), 'utf8');
+  const solo = account.slice(account.indexOf('async reportSolo('), account.indexOf('private setSession('));
+  check(/withRetry\(\(\) => net\.api<[^]*?'\/api\/runs'[^]*?unreachable, RUN_RETRY, RUN_WITHIN\)/.test(solo) && solo.includes("net.check(net.status !== 'online')"),
+    'a solo run is saved through it, and the server is asked again after a request that failed');
+  const netSrc = readFileSync(new URL('../src/network/Net.ts', import.meta.url), 'utf8');
+  check(/if \(!r\.ok\) throw new ApiError[^\n]*\n[^\n]*\n\s*status = 'online';/.test(netSrc), 'an answer from the server marks it as there again');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
