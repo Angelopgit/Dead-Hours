@@ -1041,5 +1041,17 @@ check(none === null, 'nothing near: full speed');
   check(/if \(!r\.ok\) throw new ApiError[^\n]*\n[^\n]*\n\s*status = 'online';/.test(netSrc), 'an answer from the server marks it as there again');
 }
 
+// Leaving a night online records the run (the server does it when a survivor goes). QUIT TO MENU in a solo night
+// sent nothing: twelve minutes and sixty kills, no XP and no place on the boards.
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const body = (name: string) => new RegExp(`\\n {2}private ${name}\\(\\): \\w+ \\{\\n([^]*?)\\n {2}\\}`).exec(game)?.[1] ?? '';
+  const quit = body('quit'), left = body('reportLeft');
+  check(quit.includes('this.reportLeft();') && quit.indexOf('this.reportLeft();') < quit.indexOf('this.onQuit();'), 'quitting from the pause menu reports the night before it is torn down');
+  check(/if \(this\.link\) return;/.test(left) && /const survived = this\.survivedNow\(\);/.test(left) && /if \(survived > 0 \|\| stats\.kills > 0\) void account\.reportSolo\(survived, stats\);/.test(left),
+    'a solo night that is left is saved like one that ends in death (not online, where the server records it; not before the outbreak with no kills)');
+  check(/this\.survivedAtDeath = this\.survivedNow\(\);/.test(game) && (game.match(/this\.sim\.phaseTime - \(this\.joinedAt \|\| 0\) - this\.deadFor/g) ?? []).length === 1, 'the time survived is counted in one place for both');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

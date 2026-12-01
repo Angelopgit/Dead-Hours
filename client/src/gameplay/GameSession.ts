@@ -862,7 +862,25 @@ export class GameSession {
 
   private quit(): void {
     this.pause.hide();
+    this.reportLeft();
     this.onQuit();
+  }
+
+  /**
+   * A solo night left from the pause menu still counts, as a night online does for someone who
+   * leaves it (the server records theirs when they go): its XP and its place on the boards, for
+   * the time survived and what was done so far. Nothing before the outbreak with no kills.
+   */
+  private reportLeft(): void {
+    if (this.link) return;
+    const survived = this.survivedNow();
+    const stats = { ...this.me.stats };
+    if (survived > 0 || stats.kills > 0) void account.reportSolo(survived, stats);
+  }
+
+  /** Seconds survived so far: from the outbreak (or from joining after it), less any time spent dead. */
+  private survivedNow(): number {
+    return this.outbreakAnnounced ? Math.max(0, this.sim.phaseTime - (this.joinedAt || 0) - this.deadFor) : 0;
   }
 
   private clearIntents(): void {
@@ -3706,7 +3724,7 @@ export class GameSession {
     this.shownDown = false;
     this.downPanel.remove();
     this.diedPhaseTime = this.sim.phaseTime;
-    this.survivedAtDeath = this.outbreakAnnounced ? Math.max(0, this.sim.phaseTime - (this.joinedAt || 0) - this.deadFor) : 0;
+    this.survivedAtDeath = this.survivedNow();
     this.hordesAtDeath = this.outbreakAnnounced ? Math.max(0, hordeAt(this.sim.threatTime).survived - this.joinedHordes) : 0;
     this.deathT = 0;
     this.deathYaw = this.cam.yaw;
