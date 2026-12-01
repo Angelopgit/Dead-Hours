@@ -1064,5 +1064,18 @@ check(none === null, 'nothing near: full speed');
   check(!!lines && stops && moving.test(lines[1]) && !moving.test(lines[2]), `the pause menu says the night goes on only online, where it does (alone: "${lines?.[2]}")`);
 }
 
+// "Particle quality" also picks how detailed the trees are (treeTier) and the zombies' skin (setZombieDetail), the
+// biggest things it changes, and the row said nothing: its note names them for as long as the setting drives them.
+{
+  const panel = readFileSync(new URL('../src/ui/SettingsPanel.ts', import.meta.url), 'utf8');
+  const hood = readFileSync(new URL('../src/environment/Neighborhood.ts', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const note = /row\('Particle quality', seg\([^\n]*this\.setG\('particleQuality'\)\)(?:, '([^']*)')?\),/.exec(panel)?.[1] ?? '';
+  const trees = /export function treeTier\(g: \{ particleQuality: Quality \}\): TreeTier \{\n\s*return g\.particleQuality;/.test(hood);
+  const zombies = /setZombieDetail\(g\.particleQuality === 'low' \? 'lite' : 'full'\)/.test(game);
+  check((!trees || /\btrees\b/.test(note)) && (!zombies || /\bzombies\b/.test(note)) && trees && zombies && note.length <= 64,
+    `the Particle quality setting says what else it changes ("${note}")`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

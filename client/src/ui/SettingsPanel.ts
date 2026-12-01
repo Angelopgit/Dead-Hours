@@ -154,7 +154,7 @@ export class SettingsPanel {
         row('Fog quality', seg([['low', 'Low'], ['medium', 'Med'], ['high', 'High']], this.g('fogQuality'), this.setG('fogQuality')), 'Medium and High add volumetric light shafts'),
         row('Grass', seg([['off', 'Off'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], this.g('grass'), this.setG('grass')), 'Lawn grass that sways in the wind'),
         row('Reflections', seg([['off', 'Off'], ['low', 'Low'], ['high', 'High']], this.g('reflections'), this.setG('reflections')), 'Puddles mirror the street around them'),
-        row('Particle quality', seg([['low', 'Low'], ['medium', 'Med'], ['high', 'High']], this.g('particleQuality'), this.setG('particleQuality'))),
+        row('Particle quality', seg([['low', 'Low'], ['medium', 'Med'], ['high', 'High']], this.g('particleQuality'), this.setG('particleQuality')), 'Smoke, sparks and rain, and how detailed trees and zombies are'),
         row('Gore', seg([['off', 'Off'], ['reduced', 'Reduced'], ['full', 'Full']], this.g('gore'), this.setG('gore')), 'Blood, wounds and splatter'),
         row('Render distance', slider(80, 300, 10, this.g('renderDistance'), this.setG('renderDistance'), (v) => `${v}m`)),
         row('FPS limit', seg([[0, 'Off'], [30, '30'], [60, '60'], [120, '120'], [144, '144']], this.g('fpsLimit'), this.setG('fpsLimit')), 'Browsers always present with VSync'),
