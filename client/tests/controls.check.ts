@@ -1053,5 +1053,16 @@ check(none === null, 'nothing near: full speed');
   check(/this\.survivedAtDeath = this\.survivedNow\(\);/.test(game) && (game.match(/this\.sim\.phaseTime - \(this\.joinedAt \|\| 0\) - this\.deadFor/g) ?? []).length === 1, 'the time survived is counted in one place for both');
 }
 
+// Alone, nothing moves while the pause menu is open, but under PAUSED it said "The night does not wait."
+// (online, where the night does go on, the menu has its own line saying so).
+{
+  const pause = readFileSync(new URL('../src/ui/PauseMenu.ts', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const lines = /class: 'subtitle' \}, online \? '([^']*)' : '([^']*)'\)/.exec(pause);
+  const stops = /const running = this\.phase !== 'paused' \|\| !!this\.link;\n\s*if \(running\) this\.accumulator \+= dt;/.test(game);
+  const moving = /does not wait|goes on|keeps going|still be hit/i;
+  check(!!lines && stops && moving.test(lines[1]) && !moving.test(lines[2]), `the pause menu says the night goes on only online, where it does (alone: "${lines?.[2]}")`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

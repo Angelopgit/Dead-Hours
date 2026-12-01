@@ -42,8 +42,9 @@ export class PauseMenu {
     });
     this.main = h('div', { class: 'menu-main' },
       // Online nothing stops: the server runs the night for everyone, whoever has the menu open.
+      // Alone the night stands still behind this menu (GameSession steps nothing while paused), and the line says so.
       h('h1', { class: 'title' }, online ? 'MENU' : 'PAUSED'),
-      h('div', { class: 'subtitle' }, online ? 'The night goes on. You can still be hit.' : 'The night does not wait.'),
+      h('div', { class: 'subtitle' }, online ? 'The night goes on. You can still be hit.' : 'The night waits for you.'),
       h('nav', { class: 'menu-list' },
         item('RESUME', onResume),
         onChat ? item('CHAT', onChat) : null,
