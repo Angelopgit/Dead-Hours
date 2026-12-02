@@ -1127,7 +1127,7 @@ export class GameSession {
       px: v.position.x, py: v.position.y, pz: v.position.z, tx: v.target.x, ty: v.target.y, tz: v.target.z,
       duration: 0.75, ease: 'power2.inOut',
     });
-    this.table = new WeaponTablePanel(this.me.arsenal.primary.id, {
+    this.table = new WeaponTablePanel(this.me.arsenal.primary.id, { secondary: this.me.arsenal.secondary.id, melee: this.me.arsenal.meleeId }, {
       onHover: (id) => this.rack?.highlight(id, this.me.arsenal.primary.id),
       onPick: (id) => this.choose(id),
       onClose: () => this.closeTable(),

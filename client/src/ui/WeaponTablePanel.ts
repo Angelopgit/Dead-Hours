@@ -15,16 +15,24 @@ function tableHint(): string {
 }
 
 /**
+ * What the table leaves alone, by name: the sidearm the survivor carries (a pistol, or the pair chosen in the
+ * loadout) and the blade or club (the machete, or one found in a house).
+ */
+export function keptLine(secondary: WeaponId, melee: WeaponId): string {
+  return `Your ${WEAPONS[secondary].name.toLowerCase()} and ${WEAPONS[melee].name.toLowerCase()} stay with you.`;
+}
+
+/**
  * Side panel of the in-world weapon table: the four primaries with their stats. Hovering a
  * card (or a model on the bench) highlights it; clicking equips it. The secondary and the
- * machete stay with the survivor.
+ * melee weapon stay with the survivor.
  */
 export class WeaponTablePanel {
   readonly el: HTMLElement;
   private readonly cards = new Map<WeaponId, HTMLElement>();
   private carried: WeaponId;
 
-  constructor(carried: WeaponId, cb: { onHover: (id: WeaponId | null) => void; onPick: (id: WeaponId) => void; onClose: () => void; onGunsmith?: () => void }) {
+  constructor(carried: WeaponId, kept: { secondary: WeaponId; melee: WeaponId }, cb: { onHover: (id: WeaponId | null) => void; onPick: (id: WeaponId) => void; onClose: () => void; onGunsmith?: () => void }) {
     this.carried = carried;
     const grid = h('div', { class: 'weapons table-weapons' });
     for (const id of PRIMARY_WEAPONS) {
@@ -47,7 +55,7 @@ export class WeaponTablePanel {
     this.el = h('div', { class: 'panel weapon-table', role: 'dialog', 'aria-label': 'Weapon table' },
       h('button', { class: 'panel-close', onclick: () => { audio.ui('back'); cb.onClose(); } }, 'CLOSE ✕'),
       h('h2', {}, 'WEAPON TABLE'),
-      h('p', {}, 'Swap your primary. Ammunition carries over in proportion. Your M17 pistol and machete stay holstered.'),
+      h('p', {}, `Swap your primary. Ammunition carries over in proportion. ${keptLine(kept.secondary, kept.melee)}`),
       grid,
       cb.onGunsmith ? h('div', { class: 'actions' },
         h('button', { class: 'btn primary', onclick: () => cb.onGunsmith?.(), onmouseenter: () => audio.ui('hover') }, 'GUNSMITH ▸'),

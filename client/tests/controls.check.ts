@@ -235,6 +235,23 @@ check(none === null, 'nothing near: full speed');
       && !left.length && /h\('p', \{ class: 'loading-tip' \}, \.\.\.richNodes\(tipText\(tip\)\)\)/.test(card),
       left.length ? `loading tips still name an action or a placeholder: ${left.join(' | ')}` : `loading tips name the button that picks things up ("${shown[0]}", "${shown[2]}")`);
   }
+  // The weapon table said "Your M17 pistol and machete stay holstered" to everyone: to a survivor whose loadout
+  // sidearm is the akimbo pair, and to one who swapped the machete for a katana or a bat found in a house.
+  {
+    const { keptLine } = await import('../src/ui/WeaponTablePanel');
+    const { WEAPONS, SECONDARY_WEAPONS } = await import('@dead-hours/shared');
+    const panel = readFileSync(new URL('../src/ui/WeaponTablePanel.ts', import.meta.url), 'utf8');
+    const session = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    const melee = (Object.keys(WEAPONS) as (keyof typeof WEAPONS)[]).filter((id) => WEAPONS[id].slot === 'melee');
+    const lines = SECONDARY_WEAPONS.flatMap((s) => melee.map((m) => [s, m, keptLine(s, m)] as const));
+    const off = lines.filter(([s, m, l]) => !l.includes(WEAPONS[s].name.toLowerCase()) || !l.includes(WEAPONS[m].name.toLowerCase()) || /[A-Z]{2}|[·!]/.test(l));
+    check(SECONDARY_WEAPONS.length >= 2 && melee.length >= 7 && !off.length
+      && keptLine('pistol', 'machete') === 'Your pistol and machete stay with you.' && keptLine('akimbo', 'katana') === 'Your akimbo pistols and katana stay with you.',
+      `the weapon table names the sidearm and the melee weapon carried (${lines.length} pairs, "${keptLine('akimbo', 'katana')}")`);
+    check(/new WeaponTablePanel\(this\.me\.arsenal\.primary\.id, \{ secondary: this\.me\.arsenal\.secondary\.id, melee: this\.me\.arsenal\.meleeId \}/.test(session)
+      && /\$\{keptLine\(kept\.secondary, kept\.melee\)\}/.test(panel) && !/M17 pistol and machete/.test(panel),
+      'the table is told what this survivor carries, and no longer says "M17 pistol and machete" to everyone');
+  }
   // The screamer tip said "A single hit cuts the scream short". A scream is cut by a stagger, and a round only
   // staggers a screamer when it does `staggerAt` damage (or lands on the head): one submachine gun round to the
   // chest does 19 against 20, and an arm takes 0.6 of a round. Two rounds inside the sim's 0.4 s tally do it.
