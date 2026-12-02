@@ -25,7 +25,7 @@ export const TIPS = [
   'Board the ground-floor windows before the first horde. They pound on boards before they get through.',
   'A suppressor lets you shoot without calling every zombie on the street.',
   'Brutes take most of a magazine. Back off while you shoot, and don\'t let them corner you.',
-  'Screamers call the others. A single hit cuts the scream short.',
+  'Screamers call the others. Cut the scream short with a head shot or two quick hits.',
   'Every few minutes the dead fall back for a while. Use the quiet to restock and heal.',
   'Shoot an arm off a zombie and pick it up. It makes a decent club.',
   'Take a crawler\'s legs and it still comes for you. Finish it.',

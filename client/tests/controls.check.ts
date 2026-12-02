@@ -235,6 +235,25 @@ check(none === null, 'nothing near: full speed');
       && !left.length && /h\('p', \{ class: 'loading-tip' \}, \.\.\.richNodes\(tipText\(tip\)\)\)/.test(card),
       left.length ? `loading tips still name an action or a placeholder: ${left.join(' | ')}` : `loading tips name the button that picks things up ("${shown[0]}", "${shown[2]}")`);
   }
+  // The screamer tip said "A single hit cuts the scream short". A scream is cut by a stagger, and a round only
+  // staggers a screamer when it does `staggerAt` damage (or lands on the head): one submachine gun round to the
+  // chest does 19 against 20, and an arm takes 0.6 of a round. Two rounds inside the sim's 0.4 s tally do it.
+  {
+    const { TIPS } = await import('../src/ui/LoadingScreen');
+    const { WEAPONS, ZOMBIES, ZONE_MULTIPLIER } = await import('@dead-hours/shared');
+    const sim = readFileSync(new URL('../../shared/src/sim/Zombie.ts', import.meta.url), 'utf8');
+    const tip = TIPS.find((t) => /scream/i.test(t)) ?? '';
+    const need = ZOMBIES.screamer.staggerAt;
+    const starting = Object.values(WEAPONS).filter((w) => w.slot !== 'melee' && !w.exclusive);
+    const round = (w: (typeof starting)[number]) => w.damage * w.pellets;
+    const weak = starting.filter((w) => round(w) < need);
+    check(starting.length >= 6 && (!/single hit|one hit/i.test(tip) || !weak.length),
+      `the screamer tip promises one hit only while one round to the chest staggers a screamer with every starting gun (short now: ${weak.map((w) => `${w.name}, ${round(w)} against ${need}`).join('; ') || 'none'})`);
+    const tally = /this\.sim\.time - this\.recentT > 0\.4\) this\.recentDamage = 0/.test(sim) && /zone === 'head' \|\| this\.recentDamage >= this\.def\.staggerAt/.test(sim);
+    const slow = starting.filter((w) => round(w) * ZONE_MULTIPLIER.armL < need && (round(w) * ZONE_MULTIPLIER.armL * 2 < need || 60 / w.fireRate >= 0.4));
+    check(/head shot or two quick hits/.test(tip) && tally && !slow.length,
+      `the screamer tip asks for a head shot or two quick hits, and two rounds to an arm stagger one with every starting gun${slow.length ? ` but ${slow.map((w) => w.name).join(', ')}` : ''}`);
+  }
   // Something in reach that no button does anything to (a door boarded from inside, a syringe whose boost is
   // still running, a third katana) is a status: it read "[E] BOTH HANDS HOLD A KATANA" and lit the phone's USE
   // button with "BOTH HANDS" (and its BOARD button at the boarded door).
