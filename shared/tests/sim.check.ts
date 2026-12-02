@@ -3026,6 +3026,23 @@ section('Progression: XP, unlocks and weapon builds');
   check(tunedWeapon('ar', { ...defaultBuild('ar'), muzzle: 'suppressor' }).noise < WEAPONS.ar.noise * 0.5, 'the suppressor carries less than half as far');
   check(tunedWeapon('marksman', { ...defaultBuild('marksman'), optic: 'iron' }).aimSpread > WEAPONS.marksman.aimSpread, 'irons on the MK14 aim wider than its scope');
   check(tunedWeapon('smg', { ...defaultBuild('smg'), grip: 'vertical' }).recoil < WEAPONS.smg.recoil, 'a vertical grip cuts recoil');
+  // An optic's description is the same on every gun, and the gunsmith shows it beside the change from the gun's
+  // own optic: "3× prism. Much tighter aimed spread." sat over "+14% aimed spread" on the MK14, which comes with
+  // the 6× scope. A description that says tighter says than what, and is true of every gun the optic fits.
+  {
+    const wrong: string[] = [];
+    for (const id of Object.keys(WEAPONS) as WeaponId[]) {
+      const spread = (optic: string) => tunedWeapon(id, { ...defaultBuild(id), optic }).aimSpread;
+      for (const o of fitsOf(id, 'optic')) {
+        const d = o.description;
+        const ok = /tightest/i.test(d) ? fitsOf(id, 'optic').every((x) => spread(o.id) <= spread(x.id))
+          : /tighter/i.test(d) ? /tighter aimed spread than iron sights/i.test(d) && spread(o.id) < spread('iron')
+            : spread(o.id) >= WEAPONS[id].aimSpread;
+        if (!ok) wrong.push(`${o.label} on the ${WEAPONS[id].model}`);
+      }
+    }
+    check(!wrong.length, wrong.length ? `optic descriptions that are not true of the gun: ${wrong.join(', ')}` : 'what each optic says about aimed spread is true on every gun it fits');
+  }
 
   // In a night.
   const { sim, body } = makeSim({ x: 0, y: 0.15, z: 6 });

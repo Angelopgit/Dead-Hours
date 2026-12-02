@@ -90,10 +90,10 @@ export interface BuildOption {
 const opt = (id: string, label: string, level: number, description: string, source: UnlockSource = 'xp'): BuildOption => ({ id, label, level, description, source });
 
 export const OPTICS = [
-  opt('iron', 'Iron sights', 1, 'No optic: the open sights the weapon came with.'),
-  opt('dot', 'Red dot', 2, 'Fast, clear dot. Slightly tighter aimed spread.'),
-  opt('holo', 'Holographic', 6, 'Wide window with a ring reticle. Tighter aimed spread.'),
-  opt('acog', '3× prism', 9, 'Magnified 3×. Much tighter aimed spread.'),
+  opt('iron', 'Iron sights', 1, 'No optic, only the open sights built into the weapon.'),
+  opt('dot', 'Red dot', 2, 'Fast, clear dot. Slightly tighter aimed spread than iron sights.'),
+  opt('holo', 'Holographic', 6, 'Wide window with a ring reticle. Tighter aimed spread than iron sights.'),
+  opt('acog', '3× prism', 9, 'Magnified 3×. Much tighter aimed spread than iron sights.'),
   opt('scope', '6× scope', 14, 'Magnified 6×, full scope view. Tightest aimed spread.'),
 ] as const satisfies readonly BuildOption[];
 
