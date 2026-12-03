@@ -1032,6 +1032,20 @@ check(none === null, 'nothing near: full speed');
   check(sizes.every((px) => px >= 9.9), `the notes beside menu items are ${sizes.map((px) => px.toFixed(1)).join(', ')} px (items, items under PLAY, and both in a short window)`);
 }
 
+// A player's place on the boards, under their name on the online results ("#4 LONGEST SURVIVAL"), is sized from
+// the name: it came to 8.1 px, and to 6.1 px in windows under 861 px wide (a phone), where the name is smaller.
+// The same line on the solo results is 11.8 px. It is at least as large as the table's own labels in both now.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const em = (re: RegExp, from = css) => Number(re.exec(from)?.[1] ?? 0);
+  const narrow = [...css.matchAll(/@media \(max-width: 860px\) \{[\s\S]*?\n\}/g)].map((m) => m[0]).find((b) => b.includes('\n  .team-row {')) ?? '';
+  const labels = 14 * em(/\n\.team-row \{[^}]*font-size: ([\d.]+)em/);
+  const wide = labels * em(/\n\.team-row \.team-name \{ font-size: ([\d.]+)em/) * em(/\n\.team-row \.team-name small \{[^}]*font-size: ([\d.]+)em/);
+  const phone = labels * em(/\n {2}\.team-row \.team-name \{ font-size: ([\d.]+)em/, narrow) * em(/\n {2}\.team-row \.team-name small \{ font-size: ([\d.]+)em/, narrow);
+  check(labels > 9 && wide >= labels && phone >= labels,
+    `a player's place on the online results is ${wide.toFixed(1)} px, and ${phone.toFixed(1)} px in a narrow window (the table's labels are ${labels.toFixed(1)} px)`);
+}
+
 // Legs come off too (crawlers), and the sim counts them in the same stat as arms: the bag, the results, the team
 // results and the board still called it ARMS TORN OFF, so five legs blown off read as five arms.
 {
