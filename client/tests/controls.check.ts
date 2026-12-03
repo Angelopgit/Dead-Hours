@@ -704,6 +704,13 @@ check(none === null, 'nothing near: full speed');
     check(vw('.panel', 'right') > vw('.weapon-panel', 'right') && mid('.car-panel') && mid('.prompt')
       && prop('#ui-root:has(> .pause > .panel) :is(.weapon-panel, .car-panel, .prompt)', 'visibility') === 'hidden' && /this\.el\.append\(panel\)/.test(pauseSrc),
       `the weapon panel, the driver's panel and the prompt hide while the pause menu has a panel open (the panel ends ${vw('.panel', 'right')}vw from the right edge, the weapon panel ${vw('.weapon-panel', 'right')}vw)`);
+    // The field gunsmith's panel sits at the weapon panel's own right edge with the HUD still up, and its lower edge
+    // ran through the ammunition (1280x720, 1024x700) or the fire mode (1366x650). The weapon panel hides under it.
+    const smith = Number(/\n\.panel\.gunsmith-panel \{[^}]*right: ([\d.]+)vw/.exec(css)?.[1] ?? NaN);
+    const sessionSrc = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    check(smith === vw('.weapon-panel', 'right') && prop('#ui-root:has(> .gs-layer) .weapon-panel', 'visibility') === 'hidden'
+      && /const el = h\('div', \{ class: 'gs-layer' \}[^]*?this\.ui\.append\(el\)/.test(sessionSrc),
+      `the weapon panel hides while the gunsmith is open in the field (both end ${smith}vw from the right edge)`);
   }
   // Online the night is not blurred behind the menu, and a panel was 6% see-through: the timer and the prompt
   // showed as faint letters under SETTINGS and PLAYERS. Over the running game a panel is solid.

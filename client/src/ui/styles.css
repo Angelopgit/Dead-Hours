@@ -1163,3 +1163,8 @@ body.touch-play .spectate:not(.net-lost) { left: auto; right: calc(16px + env(sa
 /* In the field and at the bench the gun sits behind the panel's left part (all of it on a phone): a label whose
    fitting is behind the panel stays behind it too, instead of printing over the cards (MUZZLE over "Red dot"). */
 .gs-layer > .gunsmith-panel { z-index: 4; }
+/* In the field the HUD stays up (the night goes on) and the panel shares the weapon panel's right edge: its lower
+   edge ran through the ammunition at 1280x720 and 1024x700 ("30 / 150" with the top sliced off) and through the
+   fire mode at 1366x650, with the slots above showing faintly through it. The weapon panel hides while the
+   gunsmith is open; the gun itself is on show beside the panel. */
+#ui-root:has(> .gs-layer) .weapon-panel { visibility: hidden; }
