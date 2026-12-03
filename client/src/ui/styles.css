@@ -361,6 +361,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* Online the chat column stands over the menu's lower items: fresh lines were printed across PLAYERS, SETTINGS and
    LEAVE GAME. It hides under the menu too (CHAT in the menu closes the menu and opens the chat). */
 #ui-root:has(> .pause) .comms-hud { visibility: hidden; }
+/* A panel opened from the menu (settings, players) ends 6vw from the right edge and the weapon panel 3vw from it,
+   so at any window size the panel's edge ran through the ammunition: "30 / 150" read "150", and the lines under it
+   were cut the same way. Its left edge runs through the driver's panel and the prompt in the middle. Those three
+   hide while a panel is open. */
+#ui-root:has(> .pause > .panel) :is(.weapon-panel, .car-panel, .prompt) { visibility: hidden; }
 /* Online nothing blurs the night behind a panel, and a panel is a little see-through: the timer and the prompt
    showed as faint letters under the settings. Over the running game a panel is solid. */
 .pause.live > .panel { background: var(--grain), rgb(17, 16, 14); }

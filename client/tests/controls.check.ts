@@ -693,6 +693,18 @@ check(none === null, 'nothing near: full speed');
   // Online the chat column stands over the menu's lower items (it is drawn above the menu): three fresh lines were
   // printed across PLAYERS, SETTINGS and LEAVE GAME. It hides under the menu, like the goals.
   check(prop('#ui-root:has(> .pause) .comms-hud', 'visibility') === 'hidden', 'the chat column hides under the pause menu');
+  // A panel opened from the pause menu (settings, players) ends 6vw from the right edge of the window and the weapon
+  // panel 3vw from it, so the panel's edge ran through the ammunition at any window size ("30 / 150" read "150").
+  // Its left edge runs through the driver's panel and the prompt in the middle. The three hide while one is open.
+  {
+    // (Each block's own first rule: later ones move them on a phone.)
+    const vw = (sel: string, side: string) => Number(new RegExp(`\\n\\${sel} \\{ position: absolute; ${side}: ([\\d.]+)vw`).exec(css)?.[1] ?? NaN);
+    const mid = (sel: string) => new RegExp(`\\n\\${sel} \\{ position: absolute; left: 50%`).test(css);
+    const pauseSrc = readFileSync(new URL('../src/ui/PauseMenu.ts', import.meta.url), 'utf8');
+    check(vw('.panel', 'right') > vw('.weapon-panel', 'right') && mid('.car-panel') && mid('.prompt')
+      && prop('#ui-root:has(> .pause > .panel) :is(.weapon-panel, .car-panel, .prompt)', 'visibility') === 'hidden' && /this\.el\.append\(panel\)/.test(pauseSrc),
+      `the weapon panel, the driver's panel and the prompt hide while the pause menu has a panel open (the panel ends ${vw('.panel', 'right')}vw from the right edge, the weapon panel ${vw('.weapon-panel', 'right')}vw)`);
+  }
   // Online the night is not blurred behind the menu, and a panel was 6% see-through: the timer and the prompt
   // showed as faint letters under SETTINGS and PLAYERS. Over the running game a panel is solid.
   const livePanel = prop('.pause.live > .panel', 'background') ?? '';
