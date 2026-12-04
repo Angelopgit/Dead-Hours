@@ -342,7 +342,7 @@ export class OnlineMenu {
       )]),
       h('p', { class: 'lobby-hint' }, underWay
         ? 'The night is still going for the others. The next one starts from here when it ends.'
-        : link.isHost ? 'Send your friends the code: they can join now or drop in after the night starts. Everyone plays the survivor and rifle they joined with.' : 'Waiting for the host to start the night.'),
+        : link.isHost ? 'Send your friends the code: they can join now or drop in after the night starts. Everyone plays the survivor and weapons they joined with.' : 'Waiting for the host to start the night.'),
       h('h3', {}, 'Chat'),
       ...(this.chatBox ? [this.chatBox.el] : []),
     );

@@ -284,6 +284,20 @@ check(none === null, 'nothing near: full speed');
     check(/const w = a\.defOf\(id\);/.test(bag) && !/WEAPONS\[id\]/.test(bag) && /a\.builds\[a\.primary\.id\], a\.builds\[a\.secondary\.id\]/.test(bag),
       "the bag's weapon cards draw their bars from the guns as fitted");
   }
+  // The host's lobby hint said "Everyone plays the survivor and rifle they joined with", also over a list of players
+  // who brought a shotgun or a submachine gun (their M870 or MP5 is printed beside their name), and the sidearm
+  // chosen in the loadout comes along too. It says weapons.
+  {
+    const { WEAPONS, PRIMARY_WEAPONS, SECONDARY_WEAPONS } = await import('@dead-hours/shared');
+    const menu = readFileSync(new URL('../src/ui/OnlineMenu.ts', import.meta.url), 'utf8');
+    const hint = /link\.isHost \? '(Send your friends the code[^']*)'/.exec(menu)?.[1] ?? '';
+    const notRifles = PRIMARY_WEAPONS.filter((id) => !/rifle/i.test(WEAPONS[id].name)).map((id) => WEAPONS[id].name.toLowerCase());
+    const oneKind = /\b(rifle|shotgun|pistol|gun)\b/i.exec(hint)?.[1];
+    check(hint.endsWith('Everyone plays the survivor and weapons they joined with.') && !oneKind && notRifles.length >= 2 && SECONDARY_WEAPONS.length >= 2
+      && /primary: p\.primary, secondary: p\.secondary/.test(menu) && /WEAPONS\[p\.primary as WeaponId\]\?\.model/.test(menu),
+      oneKind ? `the host's lobby hint says everyone plays the "${oneKind}" they joined with, and a player can bring a ${notRifles.join(' or a ')}`
+        : `the host's lobby hint names no one kind of gun (players bring any of ${PRIMARY_WEAPONS.length} primaries and ${SECONDARY_WEAPONS.length} sidearms)`);
+  }
   // A blade or a club has no model of its own (its entry repeats the name), so its card in the bag said "MACHETE"
   // and under it "MACHETE, MELEE", and "BASEBALL BAT" over "BASEBALL BAT, MELEE". Under the name it says MELEE alone.
   {
