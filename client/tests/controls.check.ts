@@ -284,6 +284,21 @@ check(none === null, 'nothing near: full speed');
     check(/const w = a\.defOf\(id\);/.test(bag) && !/WEAPONS\[id\]/.test(bag) && /a\.builds\[a\.primary\.id\], a\.builds\[a\.secondary\.id\]/.test(bag),
       "the bag's weapon cards draw their bars from the guns as fitted");
   }
+  // A blade or a club has no model of its own (its entry repeats the name), so its card in the bag said "MACHETE"
+  // and under it "MACHETE, MELEE", and "BASEBALL BAT" over "BASEBALL BAT, MELEE". Under the name it says MELEE alone.
+  {
+    const { modelLine } = await import('../src/ui/Inventory') as { modelLine?: (w: { name: string; model: string; mode: string }) => string };
+    const { WEAPONS } = await import('@dead-hours/shared');
+    const all = Object.values(WEAPONS);
+    const line = (w: typeof all[number]) => modelLine?.(w) ?? `${w.model}, ${w.mode}`;
+    const twice = all.filter((w) => line(w).toUpperCase().includes(w.name.toUpperCase()));
+    const guns = all.filter((w) => w.slot !== 'melee');
+    const bag = readFileSync(new URL('../src/ui/Inventory.ts', import.meta.url), 'utf8');
+    check(!twice.length && all.length - guns.length >= 7 && all.every((w) => (w.slot === 'melee' ? line(w) === 'MELEE' : line(w) === `${w.model}, ${w.mode}`))
+      && /class: 'wmodel' \}, modelLine\(w\)\)/.test(bag),
+      twice.length ? `the bag prints a name twice on a card: ${twice.map((w) => `${w.name.toUpperCase()} over "${line(w)}"`).join(', ')}`
+        : `no card in the bag prints its name twice (${guns.length} guns with model and mode, ${all.length - guns.length} blades and clubs with "${line(WEAPONS.machete)}")`);
+  }
   // The screamer tip said "A single hit cuts the scream short". A scream is cut by a stagger, and a round only
   // staggers a screamer when it does `staggerAt` damage (or lands on the head): one submachine gun round to the
   // chest does 19 against 20, and an arm takes 0.6 of a round. Two rounds inside the sim's 0.4 s tally do it.

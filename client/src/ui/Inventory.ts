@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { COMBAT, LIMB_NAME, MELEE, isMelee, type SimPlayer, type WeaponId } from '@dead-hours/shared';
+import { COMBAT, LIMB_NAME, MELEE, isMelee, type SimPlayer, type WeaponDef, type WeaponId } from '@dead-hours/shared';
 import { h } from './dom';
 import { codeLabel, inputDevice } from '../core/Input';
 import { PAD_ROWS, glyph, padLabel, physicalOf } from '../core/PadLayout';
@@ -7,6 +7,14 @@ import { richNodes } from './Glyphs';
 import { settings, ACTION_LABELS, type Action } from '../core/Settings';
 
 const KEYS: Action[] = ['fire', 'aim', 'reload', 'interact', 'melee', 'weapon1', 'weapon2', 'weapon3', 'heal', 'flashlight', 'sprint', 'crouch', 'prone', 'jump', 'shoulder'];
+
+/**
+ * The line under a card's name: the model and how it fires ("M4A1, AUTO"). A blade or a club has no model of its
+ * own (its entry repeats the name), so its card said "MACHETE" and under it "MACHETE, MELEE": those say MELEE alone.
+ */
+export function modelLine(w: Pick<WeaponDef, 'name' | 'model' | 'mode'>): string {
+  return w.model.toUpperCase() === w.name.toUpperCase() ? w.mode : `${w.model}, ${w.mode}`;
+}
 
 /**
  * Hold-to-view inventory: carried weapons with their ammunition, bandages, this run's numbers
@@ -85,7 +93,7 @@ export class Inventory {
       return h('div', { class: `inv-card ${active ? 'active' : ''}` },
         slotEl,
         h('span', { class: 'wname' }, w.name.toUpperCase()),
-        h('span', { class: 'wmodel' }, `${w.model}, ${w.mode}`),
+        h('span', { class: 'wmodel' }, modelLine(w)),
         h('div', { class: 'ammo' }, ammo ? `${ammo.mag} / ${ammo.reserve}` : '—', h('small', {}, ammo ? `MAX ${w.maxReserve}` : isMelee(id) && MELEE[id].sever > 0 ? 'BLADE' : 'BLUNT')),
         stat('Damage', w.stats.damage), stat('Fire rate', w.stats.fireRate), stat('Handling', w.stats.handling), stat('Range', w.stats.range),
       );
