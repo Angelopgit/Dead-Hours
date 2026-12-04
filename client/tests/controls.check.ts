@@ -252,6 +252,38 @@ check(none === null, 'nothing near: full speed');
       && /\$\{keptLine\(kept\.secondary, kept\.melee\)\}/.test(panel) && !/M17 pistol and machete/.test(panel),
       'the table is told what this survivor carries, and no longer says "M17 pistol and machete" to everyone');
   }
+  // A card on the weapon table printed the stock gun: "30 rounds" for a rifle that comes off the table with 45 in an
+  // extended magazine, and stock bars under a suppressor and a grip (the bag's cards had stock bars too). The cards
+  // read the survivor's own guns, and again when the workbench hands back to the table.
+  {
+    const { WeaponTablePanel } = await import('../src/ui/WeaponTablePanel');
+    const { WEAPONS, PRIMARY_WEAPONS, defaultBuild, tunedWeapon } = await import('@dead-hours/shared');
+    type Build = ReturnType<typeof defaultBuild>;
+    const page = (globalThis as unknown as { document: { createElement: unknown } }).document;
+    const made = page.createElement;
+    page.createElement = () => ({ style: {} as Record<string, string>, className: '', textContent: '', kids: [] as unknown[], append(...c: unknown[]) { this.kids.push(...c); },
+      setAttribute() {}, addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} } });
+    const builds: Partial<Record<string, Build>> = {};
+    const Panel = WeaponTablePanel as unknown as new (...a: unknown[]) => { refresh?: () => void; figures?: Map<string, { spec: { textContent: string }; bars: { style: { width: string } }[] }> };
+    const table = new Panel('ar', { secondary: 'pistol', melee: 'machete' }, (id: keyof typeof WEAPONS) => tunedWeapon(id, builds[id]), { onHover() {}, onPick() {}, onClose() {} });
+    const read = (id: string) => { const f = table.figures?.get(id); return f ? `${f.spec.textContent} [${f.bars.map((b) => b.style.width).join(' ')}]` : 'stock numbers typed into the card'; };
+    const stock = read('ar');
+    builds.ar = { ...defaultBuild('ar'), muzzle: 'suppressor', grip: 'angled', mag: 'extended' };
+    table.refresh?.();
+    const fitted = read('ar');
+    page.createElement = made;
+    const d = tunedWeapon('ar', builds.ar);
+    const pct = (v: number) => `${Math.round(v * 100)}%`;
+    const session = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    const bag = readFileSync(new URL('../src/ui/Inventory.ts', import.meta.url), 'utf8');
+    check(d.magazine > WEAPONS.ar.magazine && stock.startsWith(`${WEAPONS.ar.magazine} rounds, auto, `) && fitted.startsWith(`${d.magazine} rounds, auto, `)
+      && fitted.endsWith(`[${pct(d.stats.damage)} ${pct(d.stats.fireRate)} ${pct(d.stats.handling)} ${pct(d.stats.range)}]`) && fitted.split('[')[1] !== stock.split('[')[1]
+      && PRIMARY_WEAPONS.every((id) => table.figures?.has(id))
+      && /new WeaponTablePanel\([^\n]*\(id\) => this\.me\.arsenal\.defOf\(id\), \{/.test(session) && /this\.table\.refresh\(\);\s*this\.ui\.append\(this\.table\.el\)/.test(session),
+      `the weapon table's cards show each gun as fitted, and again after the workbench (stock "${stock}", with an extended magazine, a suppressor and an angled grip "${fitted}")`);
+    check(/const w = a\.defOf\(id\);/.test(bag) && !/WEAPONS\[id\]/.test(bag) && /a\.builds\[a\.primary\.id\], a\.builds\[a\.secondary\.id\]/.test(bag),
+      "the bag's weapon cards draw their bars from the guns as fitted");
+  }
   // The screamer tip said "A single hit cuts the scream short". A scream is cut by a stagger, and a round only
   // staggers a screamer when it does `staggerAt` damage (or lands on the head): one submachine gun round to the
   // chest does 19 against 20, and an arm takes 0.6 of a round. Two rounds inside the sim's 0.4 s tally do it.

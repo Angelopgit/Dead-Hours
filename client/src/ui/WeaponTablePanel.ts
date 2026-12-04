@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { WEAPONS, PRIMARY_WEAPONS, type WeaponId } from '@dead-hours/shared';
+import { WEAPONS, PRIMARY_WEAPONS, type WeaponDef, type WeaponId } from '@dead-hours/shared';
 import { audio } from '../audio/AudioEngine';
 import { actionLabel, inputDevice } from '../core/Input';
 import { glyph, menuButtons } from '../core/PadLayout';
@@ -22,6 +22,13 @@ export function keptLine(secondary: WeaponId, melee: WeaponId): string {
   return `Your ${WEAPONS[secondary].name.toLowerCase()} and ${WEAPONS[melee].name.toLowerCase()} stay with you.`;
 }
 
+/** A card's line of numbers, for the gun as it would come off the table (an extended magazine holds more). */
+export function specLine(w: WeaponDef): string {
+  return `${w.magazine} rounds, ${w.mode.toLowerCase()}, ${w.fireRate} rounds a minute`;
+}
+
+const BARS = [['Damage', 'damage'], ['Fire rate', 'fireRate'], ['Handling', 'handling'], ['Range', 'range']] as const;
+
 /**
  * Side panel of the in-world weapon table: the four primaries with their stats. Hovering a
  * card (or a model on the bench) highlights it; clicking equips it. The secondary and the
@@ -30,14 +37,21 @@ export function keptLine(secondary: WeaponId, melee: WeaponId): string {
 export class WeaponTablePanel {
   readonly el: HTMLElement;
   private readonly cards = new Map<WeaponId, HTMLElement>();
+  /** Each card's numbers, filled in by `refresh`. */
+  private readonly figures = new Map<WeaponId, { spec: HTMLElement; bars: HTMLElement[] }>();
   private carried: WeaponId;
 
-  constructor(carried: WeaponId, kept: { secondary: WeaponId; melee: WeaponId }, cb: { onHover: (id: WeaponId | null) => void; onPick: (id: WeaponId) => void; onClose: () => void; onGunsmith?: () => void }) {
+  /**
+   * `defOf`: a gun's numbers with this survivor's fittings on it (the arsenal's own). A card printed the stock
+   * gun: "30 rounds" for a rifle that comes off the table with 45 in an extended magazine, and stock bars.
+   */
+  constructor(carried: WeaponId, kept: { secondary: WeaponId; melee: WeaponId }, private readonly defOf: (id: WeaponId) => WeaponDef, cb: { onHover: (id: WeaponId | null) => void; onPick: (id: WeaponId) => void; onClose: () => void; onGunsmith?: () => void }) {
     this.carried = carried;
     const grid = h('div', { class: 'weapons table-weapons' });
     for (const id of PRIMARY_WEAPONS) {
       const w = WEAPONS[id];
-      const stat = (label: string, v: number) => h('div', { class: 'stat' }, label, h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(v * 100)}%` })));
+      const spec = h('div', { class: 'wspec' });
+      const bars = BARS.map(() => h('i'));
       const card = h('button', {
         class: 'weapon',
         onclick: () => cb.onPick(id),
@@ -46,10 +60,11 @@ export class WeaponTablePanel {
       },
         h('div', {}, h('span', { class: 'wname' }, w.name.toUpperCase()), h('span', { class: 'wmodel' }, w.model), h('span', { class: 'carried' }, 'CARRIED')),
         h('div', { class: 'wdesc' }, w.description),
-        h('div', { class: 'wspec' }, `${w.magazine} rounds, ${w.mode.toLowerCase()}, ${w.fireRate} rounds a minute`),
-        stat('Damage', w.stats.damage), stat('Fire rate', w.stats.fireRate), stat('Handling', w.stats.handling), stat('Range', w.stats.range),
+        spec,
+        ...BARS.map(([label], i) => h('div', { class: 'stat' }, label, h('div', { class: 'bar' }, bars[i]))),
       );
       this.cards.set(id, card);
+      this.figures.set(id, { spec, bars });
       grid.append(card);
     }
     this.el = h('div', { class: 'panel weapon-table', role: 'dialog', 'aria-label': 'Weapon table' },
@@ -62,7 +77,17 @@ export class WeaponTablePanel {
       ) : null,
       h('p', { class: 'table-hint' }, ...richNodes(tableHint())),
     );
+    this.refresh();
     this.setCarried(carried);
+  }
+
+  /** Fills in every card's numbers from the guns as fitted (again after the workbench changed a fitting). */
+  refresh(): void {
+    for (const [id, f] of this.figures) {
+      const w = this.defOf(id);
+      f.spec.textContent = specLine(w);
+      BARS.forEach(([, key], i) => { f.bars[i].style.width = `${Math.round(w.stats[key] * 100)}%`; });
+    }
   }
 
   setCarried(id: WeaponId): void {

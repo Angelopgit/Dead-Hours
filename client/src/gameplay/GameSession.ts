@@ -1060,7 +1060,11 @@ export class GameSession {
     s.stage.dispose();
     s.el.remove();
     if (s.bench) {
-      if (!keepTable && this.table && this.phase === 'table') this.ui.append(this.table.el);
+      if (!keepTable && this.table && this.phase === 'table') {
+        // The workbench may have changed a fitting: the cards say what the guns hold now.
+        this.table.refresh();
+        this.ui.append(this.table.el);
+      }
       return;
     }
     if (this.phase === 'gunsmith') {
@@ -1127,7 +1131,7 @@ export class GameSession {
       px: v.position.x, py: v.position.y, pz: v.position.z, tx: v.target.x, ty: v.target.y, tz: v.target.z,
       duration: 0.75, ease: 'power2.inOut',
     });
-    this.table = new WeaponTablePanel(this.me.arsenal.primary.id, { secondary: this.me.arsenal.secondary.id, melee: this.me.arsenal.meleeId }, {
+    this.table = new WeaponTablePanel(this.me.arsenal.primary.id, { secondary: this.me.arsenal.secondary.id, melee: this.me.arsenal.meleeId }, (id) => this.me.arsenal.defOf(id), {
       onHover: (id) => this.rack?.highlight(id, this.me.arsenal.primary.id),
       onPick: (id) => this.choose(id),
       onClose: () => this.closeTable(),

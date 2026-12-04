@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { COMBAT, LIMB_NAME, MELEE, WEAPONS, isMelee, type SimPlayer, type WeaponId } from '@dead-hours/shared';
+import { COMBAT, LIMB_NAME, MELEE, isMelee, type SimPlayer, type WeaponId } from '@dead-hours/shared';
 import { h } from './dom';
 import { codeLabel, inputDevice } from '../core/Input';
 import { PAD_ROWS, glyph, padLabel, physicalOf } from '../core/PadLayout';
@@ -66,7 +66,7 @@ export class Inventory {
     const s = p.stats;
     const limb = a.limb && !a.limb.broken ? a.limb : null;
     const pad = inputDevice() === 'pad';
-    const key = JSON.stringify([a.primary, a.secondary, a.out, p.bandages, p.health, s, survived, limb && [limb.id, limb.wear], pad]);
+    const key = JSON.stringify([a.primary, a.secondary, a.out, a.builds[a.primary.id], a.builds[a.secondary.id], p.bandages, p.health, s, survived, limb && [limb.id, limb.wear], pad]);
     if (key === this.last) return;
     this.last = key;
     this.title.textContent = survived;
@@ -79,7 +79,8 @@ export class Inventory {
     const slot = (name: string, action: Action) => h('div', { class: 'slot' }, name,
       pad ? (action === 'heal' ? h('span', { class: 'inv-k' }, ' ', ...richNodes(padLabel(action))) : null) : h('span', { class: 'inv-k' }, ` ${k(action)}`));
     const card = (slotEl: HTMLElement, id: WeaponId, ammo: { mag: number; reserve: number } | null, active: boolean) => {
-      const w = WEAPONS[id];
+      // The gun as fitted: a suppressor, a grip or a choke moves its bars, as they move the numbers behind them.
+      const w = a.defOf(id);
       const stat = (label: string, v: number) => h('div', { class: 'stat' }, label, h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(v * 100)}%` })));
       return h('div', { class: `inv-card ${active ? 'active' : ''}` },
         slotEl,
