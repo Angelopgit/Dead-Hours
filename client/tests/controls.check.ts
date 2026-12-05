@@ -284,6 +284,15 @@ check(none === null, 'nothing near: full speed');
     check(/const w = a\.defOf\(id\);/.test(bag) && !/WEAPONS\[id\]/.test(bag) && /a\.builds\[a\.primary\.id\], a\.builds\[a\.secondary\.id\]/.test(bag),
       "the bag's weapon cards draw their bars from the guns as fitted");
   }
+  // The pause menu was the last screen that takes over the night without telling a screen reader so: its items were
+  // loose page content. The menu itself is a named dialog, and the panels it opens stay beside it, not inside it.
+  {
+    const pause = readFileSync(new URL('../src/ui/PauseMenu.ts', import.meta.url), 'utf8');
+    const named = /this\.main = h\('div', \{ class: 'menu-main', role: 'dialog', 'aria-label': online \? 'Game menu' : 'Pause menu' \}/.test(pause);
+    const beside = /this\.el = h\('div', \{ class: online \? 'pause live' : 'pause' \}, this\.main\);/.test(pause) && /this\.el\.append\(panel\)/.test(pause) && !/this\.main\.append\(/.test(pause);
+    const layers = /const LAYERS = '\[role="dialog"\], \.panel, \.pause,/.test(readFileSync(new URL('../src/ui/PadMenus.ts', import.meta.url), 'utf8'));
+    check(named && beside && layers, `the pause menu is a named dialog for screen readers, its panels beside it (${named ? 'named' : 'no role or name'}, ${beside ? 'panels beside it' : 'panels inside it'})`);
+  }
   // The host's lobby hint said "Everyone plays the survivor and rifle they joined with", also over a list of players
   // who brought a shotgun or a submachine gun (their M870 or MP5 is printed beside their name), and the sidearm
   // chosen in the loadout comes along too. It says weapons.

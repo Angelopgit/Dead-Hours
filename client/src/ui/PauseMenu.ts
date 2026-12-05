@@ -40,7 +40,9 @@ export class PauseMenu {
       }
       onQuit();
     });
-    this.main = h('div', { class: 'menu-main' },
+    // The menu is a dialog with a name, like every panel it opens (they are added beside it, not inside it): a screen
+    // reader was given its items as loose page content, with nothing to say a menu had come up over the night.
+    this.main = h('div', { class: 'menu-main', role: 'dialog', 'aria-label': online ? 'Game menu' : 'Pause menu' },
       // Online nothing stops: the server runs the night for everyone, whoever has the menu open.
       // Alone the night stands still behind this menu (GameSession steps nothing while paused), and the line says so.
       h('h1', { class: 'title' }, online ? 'MENU' : 'PAUSED'),
