@@ -340,6 +340,16 @@ check(none === null, 'nothing near: full speed');
     const slow = starting.filter((w) => round(w) * ZONE_MULTIPLIER.armL < need && (round(w) * ZONE_MULTIPLIER.armL * 2 < need || 60 / w.fireRate >= 0.4));
     check(/head shot or two quick hits/.test(tip) && tally && !slow.length,
       `the screamer tip asks for a head shot or two quick hits, and two rounds to an arm stagger one with every starting gun${slow.length ? ` but ${slow.map((w) => w.name).join(', ')}` : ''}`);
+    // The notice at a screamer's first scream kept the old promise ("A hit cuts the scream short") after the tip
+    // lost it. Every line that says how a scream is cut short is held to the same rule.
+    const session = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    const notice = /notify\('SCREAMER', '([^']*)'/.exec(session)?.[1] ?? '';
+    const said = [...readdirSync(new URL('../src/ui/', import.meta.url)).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8')), session]
+      .flatMap((src) => src.match(/'[^'\n]*scream[^'\n]*short[^'\n]*'|'[^'\n]*short[^'\n]*scream[^'\n]*'/gi) ?? []);
+    const oneHit = said.filter((t) => /\b(a|one|single|any) hit\b/i.test(t) && weak.length);
+    check(/head shot or two quick hits/.test(notice) && /\.$/.test(notice) && said.length >= 2 && !oneHit.length && tally && !slow.length,
+      oneHit.length ? `a line still promises that one hit cuts a scream short: ${oneHit.join(' | ')}`
+        : `the notice at a screamer's first scream asks for a head shot or two quick hits too (${said.length} lines say how a scream is cut short)`);
   }
   // Something in reach that no button does anything to (a door boarded from inside, a syringe whose boost is
   // still running, a third katana) is a status: it read "[E] BOTH HANDS HOLD A KATANA" and lit the phone's USE

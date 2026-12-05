@@ -3372,7 +3372,9 @@ export class GameSession {
           this.hud.feedLine(e.fresh > 0 ? 'A SCREAMER CALLED THE HORDE' : 'A SCREAMER GAVE YOU AWAY');
           if (!this.screamHinted) {
             this.screamHinted = true;
-            this.hud.notify('SCREAMER', 'Shoot it before it calls the others. A hit cuts the scream short.', 3, 'danger');
+            // (A scream is cut by a stagger: a head shot, or two quick rounds. "A hit cuts the scream short" was not
+            // true of one submachine gun round anywhere but the head, nor of one rifle or pistol round to an arm.)
+            this.hud.notify('SCREAMER', 'Its scream calls the others. A head shot or two quick hits cut it short.', 3, 'danger');
           }
         }
         break;
