@@ -7,7 +7,7 @@
  */
 import {
   MAPLE_HOLLOW as map, Physics, initPhysics, RAPIER, GROUP, groups, createDoorBodies, buildNavGrid, Simulation, Mirror,
-  RAID, RAID_ROUTES, sampleRoute, routeAt, captureSnapshot, NAV_INDOOR, WEAPONS, decodeAppearance,
+  RAID, RAID_ROUTES, SUPPLY_DROPS, sampleRoute, routeAt, captureSnapshot, NAV_INDOOR, WEAPONS, decodeAppearance,
   type Vec3, type SimEvent, type NavGrid, type SimPlayer, type Raider,
 } from '../src/index';
 
@@ -162,6 +162,9 @@ section('The van comes once, after seven minutes');
   check(subs.length >= 3 && subs.every((s) => /[.?]$/.test(s)), `the raid's notices end their second line with a full stop (${subs.join(' | ')})`);
   const cargo = sim.interactables.filter((it) => it.kind === 'supply' || it.kind === 'medical').filter((it) => Math.hypot(it.pos.x - van.pos.x, it.pos.z - van.pos.z) < 5);
   check(cargo.length === 2, 'their van holds universal ammo and bandages');
+  // (Alone, no more uses than the one survivor's share: a third could never be taken.)
+  const ammo = cargo.find((it) => it.kind === 'supply');
+  check(sim.players.size === 1 && ammo?.supply === SUPPLY_DROPS.perPlayerLimit, `alone, the van's ammunition is one survivor's share (${ammo?.supply} uses)`);
   run(1.2, () => noZombies(sim));
   check(sim.raid.raiders.length === 0 && of(events, 'raiderRemoved').length === RAID.raiders, 'the dead are cleared from the simulation');
   sim.phaseTime += 600;

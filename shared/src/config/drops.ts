@@ -23,7 +23,7 @@ export const SUPPLY_DROPS = {
   minDistance: 15,
   maxDistance: 36,
   clearRadius: 2,
-  /** Uses: two, plus one more per survivor; nobody takes more than two. */
+  /** Uses: two, plus one more per survivor; nobody takes more than two (see crateUses: alone that leaves two). */
   baseUses: 2,
   perPlayerLimit: 2,
   /** Crates left this long are taken away (keeps the map from filling up). */
@@ -55,6 +55,17 @@ export const SUPPLY_DROPS = {
   fragsPerUse: 2,
   molotovsPerUse: 1,
 } as const;
+
+/**
+ * Uses a crate of universal ammunition starts with: `base`, plus one for each survivor alive, but never more than
+ * those survivors can take between them. Alone that was three uses with a share of two: the third could never be
+ * taken, so a crate was never emptied (the night goal "Empty 2 supply drops" could not be done on a solo night) and
+ * "The rest is for the others" was said to someone with no others.
+ */
+export function crateUses(base: number, alive: number): number {
+  const n = Math.max(1, alive);
+  return Math.min(base + n, n * SUPPLY_DROPS.perPlayerLimit);
+}
 
 /**
  * Halberg serum: an experimental immunity shot from the supply drops. Injected, it hardens the

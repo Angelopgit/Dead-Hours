@@ -7,7 +7,7 @@
  */
 import {
   MAPLE_HOLLOW as map, Physics, initPhysics, RAPIER, GROUP, groups, createDoorBodies, buildNavGrid, Simulation, Arsenal,
-  WEAPONS, DOWNED, zombieZones, rayZones, along, PLAYER, ZOMBIES, SPAWNING, SPECIALS, HORDES, LULLS, hordeAt, hordeStart, lullDuration, lullOpening, threatAt, inLull, hordeBonus, hordeDuration, hordeRunnerBoost, SUPPLY_DROPS, LIMBS, LEGS, limbClub, EXCLUSIVE_WEAPONS, PRIMARY_WEAPONS, SERUM, caseSpot, captureSnapshot, Mirror, MELEE, MELEE_PICKUPS, FOUND_MELEE, findPickupRooms, isMelee, type Vec3, type SimEvent, type NavGrid,
+  WEAPONS, DOWNED, zombieZones, rayZones, along, PLAYER, ZOMBIES, SPAWNING, SPECIALS, HORDES, LULLS, hordeAt, hordeStart, lullDuration, lullOpening, threatAt, inLull, hordeBonus, hordeDuration, hordeRunnerBoost, SUPPLY_DROPS, crateUses, LIMBS, LEGS, limbClub, EXCLUSIVE_WEAPONS, PRIMARY_WEAPONS, SERUM, caseSpot, captureSnapshot, Mirror, MELEE, MELEE_PICKUPS, FOUND_MELEE, findPickupRooms, isMelee, type Vec3, type SimEvent, type NavGrid,
   type Zombie, type SimLimb, type ZoneShape, PRONE, DIVE, MOTION_FLAG, packMotion, unpackMotion,
   APPEARANCE_ITEMS, APPEARANCE_FIELDS, DEFAULT_APPEARANCE, DEFAULT_FEMALE_APPEARANCE, OUTFIT_KITS, PALETTES, SHAPE_MID, SHAPE_STEPS, encodeAppearance, decodeAppearance, sanitizeAppearance,
   randomAppearance, rng, type Appearance, type AppearanceItem,
@@ -833,7 +833,8 @@ section('Helicopter supply drops');
     check(res.events.some((e) => e.type === 'supplyDrop' && e.stage === 'released') && res.events.some((e) => e.type === 'supplyDrop' && e.stage === 'landed'), 'crate is released and lands');
     check(heard, `the rotor noise over the drop draws the dead (zombie ${z.state})`);
     const crate = sim.interactables.find((it) => it.kind === 'supply')!;
-    check(!!crate && crate.supply === SUPPLY_DROPS.baseUses + 1, `landed crate has ${crate?.supply} uses for one survivor`);
+    check(!!crate && crate.supply === crateUses(SUPPLY_DROPS.baseUses, 1) && [1, 2, 3, 4].map((n) => crateUses(SUPPLY_DROPS.baseUses, n)).join() === '2,4,5,6',
+      `landed crate has ${crate?.supply} uses for one survivor (${[1, 2, 3, 4].map((n) => crateUses(SUPPLY_DROPS.baseUses, n)).join(', ')} for one to four)`);
     sim.setMotion('p1', { pos: { x: g.x + 1.3, y: g.y, z: g.z } });
     sp.arsenal.primary.reserve = 0;
     sp.arsenal.secondary.reserve = 3;
@@ -1003,6 +1004,34 @@ section('Grenades and Molotovs in supply drops');
       packed.frags ? `a crate packed with grenades hands out ${SUPPLY_DROPS.fragsPerUse} (and no Molotovs it doesn't have)` : 'a plain crate hands out ammunition only');
     check(!!snap && (snap[8] & 1) === (packed.frags ? 1 : 0), 'snapshots say what the crate holds');
     sim.drain();
+  }
+  // Alone, a crate landed with three uses and a survivor may take two: the third could never be taken, so the crate
+  // was never emptied, and the night goal "Empty 2 supply drops" could not be done on a solo night. A crate holds
+  // no more than the survivors there can take.
+  {
+    clear();
+    const drop = sim.callSupplyDrop();
+    if (!drop) check(false, 'drop called');
+    else {
+      Object.assign(drop, { frags: false, molotovs: false });
+      run(sim, drop.flight.land - sim.time + 0.2, clear);
+      const crate = sim.interactables[drop.interactable];
+      const landed = crate.supply;
+      sim.setMotion('p1', { pos: { x: drop.flight.ground.x + 1.3, y: drop.flight.ground.y, z: drop.flight.ground.z } });
+      sim.drain();
+      const goal = { kind: 'drops' as const, progress: 0, target: 2 };
+      sim.contracts.goals.splice(0, sim.contracts.goals.length, goal);
+      let taken = 0;
+      for (let i = 0; i < 6; i++) {
+        sp.arsenal.primary.reserve = 0;
+        if (sim.use('p1', crate.id)) taken++;
+      }
+      const events = sim.drain();
+      const emptied = events.some((e) => e.type === 'supplyDrop' && e.stage === 'empty' && e.drop === drop.id);
+      check(sim.players.size === 1 && taken === SUPPLY_DROPS.perPlayerLimit && emptied && crate.supply === 0 && goal.progress === 1
+        && !events.some((e) => e.type === 'notice' && e.text === 'YOU TOOK YOUR SHARE'),
+        `alone, a survivor's share empties a supply crate (landed with ${landed} uses, took ${taken}, ${crate.supply} left, ${emptied ? 'emptied' : 'never emptied'}, the goal "${sim.contracts.text(goal)}" at ${goal.progress}/${goal.target})`);
+    }
   }
   for (const d of sim.drops) if (d.body) physics.world.removeRigidBody(d.body);
   cleanup(sim, body);

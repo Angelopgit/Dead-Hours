@@ -1,5 +1,5 @@
 import { RAPIER, GROUP, groups } from '../physics/Physics';
-import { SERUM, SUPPLY_DROPS, caseSpot } from '../config/drops';
+import { SERUM, SUPPLY_DROPS, caseSpot, crateUses } from '../config/drops';
 import { WEAPONS, type WeaponId } from '../config/weapons';
 import type { HeliFlight } from './events';
 import { NAV_INDOOR, NAV_NEAR_WALL } from './NavGrid';
@@ -60,7 +60,7 @@ export class Airdrops {
         d.interactable = this.s.interactables.length;
         this.s.interactables.push({
           id: d.interactable, kind: 'supply', pos: { x: g.x, y: g.y + 0.5, z: g.z },
-          supply: D.baseUses + alive, range: 2.1, takenBy: new Map(),
+          supply: crateUses(D.baseUses, alive), range: 2.1, takenBy: new Map(),
           ...(d.frags ? { frags: true } : {}), ...(d.molotovs ? { molotovs: true } : {}),
         });
         // A solid crate: people walk around it, not through it.

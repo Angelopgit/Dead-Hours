@@ -2,6 +2,7 @@ import { RAPIER, BODY_FILTER, GROUP, climbing, groups, stalled, touchedLedge } f
 import type { DoorBody } from '../physics/DoorBody';
 import { WEAPONS, type HitZone, type WeaponId } from '../config/weapons';
 import { RAID, RAID_ROUTES, raiderAppearance, routeAt, sampleRoute, type RouteSamples } from '../config/raid';
+import { crateUses } from '../config/drops';
 import { encodeAppearance } from '../config/appearance';
 import { Arsenal, type ArsenalTick } from './Arsenal';
 import { NAV_INDOOR } from './NavGrid';
@@ -714,7 +715,7 @@ export class Raid {
     const c = vanLocal(van, RAID.van.cargo.x, RAID.van.cargo.z - 0.6);
     const alive = [...sim.players.values()].filter((p) => p.alive).length;
     sim.interactables.push({
-      id: sim.interactables.length, kind: 'supply', pos: { x: c.x, y: 0.9, z: c.z }, supply: RAID.cargoUses + alive, range: 2.2, takenBy: new Map(),
+      id: sim.interactables.length, kind: 'supply', pos: { x: c.x, y: 0.9, z: c.z }, supply: crateUses(RAID.cargoUses, alive), range: 2.2, takenBy: new Map(),
     });
     const b = vanLocal(van, 0.9, RAID.van.cargo.z - 0.6);
     sim.interactables.push({ id: sim.interactables.length, kind: 'medical', pos: { x: b.x, y: 0.9, z: b.z }, supply: RAID.cargoBandages, range: 2.2 });
