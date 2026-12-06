@@ -4145,6 +4145,7 @@ export class GameSession {
     hud.setCrosshairVisible(this.phase === 'playing' && this.input.engaged && me.up && !p.sprinting && !p.cycle && a.action !== 'bandage' && a.action !== 'inject' && (this.cam.ads < 0.4 || WEAPONS[a.weapon.id].hold === 'akimbo') && !p.seated?.driver);
     hud.setStance(me.downed ? 'DOWN' : this.reviveTarget ? 'REVIVING' : a.action === 'bandage' ? 'BANDAGING' : a.action === 'inject' ? 'INJECTING' : this.throws.priming ? this.readyLine(this.throws.priming) : p.dive ? 'DIVING' : p.prone ? 'PRONE' : p.crouching ? 'CROUCHED' : p.sprinting ? 'SPRINTING' : '');
     this.touch.setStance(p.stance);
+    this.touch.sync();
     hud.setFps(this.engine.fps, this.link ? this.link.rtt : null);
 
     // Pain: hits flash the screen edges red; low health keeps a pulse there.

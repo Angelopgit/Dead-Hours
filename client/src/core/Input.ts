@@ -276,6 +276,11 @@ export class Input {
     this.throwDown = null;
   }
 
+  /** Whether an on-screen control holds an action down now. */
+  touchHolds(action: Action): boolean {
+    return this.down.has(`Touch:${action}`);
+  }
+
   /** Lets go of everything the thumbs hold (the on-screen controls were hidden). */
   releaseTouch(): void {
     this.releaseSource('Touch');

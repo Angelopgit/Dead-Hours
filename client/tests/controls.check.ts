@@ -379,6 +379,30 @@ check(none === null, 'nothing near: full speed');
     const loose = statuses.filter((t) => !game.includes(`setPrompt(null, ${t})`) || game.split(t).length !== 2);
     check(!loose.length, loose.length ? `status prompts still named with a key: ${loose.join(', ')}` : 'the boarded door, the running boost and the third katana are status prompts (no key)');
   }
+  // A phone's AIM button latches: a tap lights it and holds aim. Everything held is let go when the window loses
+  // focus (another app, a notification) and when the chat opens, but the latch was kept: AIM stayed lit with the
+  // survivor no longer aiming, and the next tap only switched the light off. A latch the game no longer holds goes.
+  {
+    const { Input: In } = await import('../src/core/Input');
+    const { TouchControls } = await import('../src/ui/TouchControls');
+    const held = new In({ requestPointerLock: noop } as unknown as HTMLElement);
+    held.enabled = true;
+    held.uiNav = false;
+    const lit = new Set(['on']);
+    const touch = { input: held, latched: new Set(['aim']), buttons: new Map([['aim', { classList: { remove: (c: string) => lit.delete(c) } }]]) };
+    const sync = () => (TouchControls.prototype.sync as (() => void) | undefined)?.call(touch);
+    held.virtual('Touch', 'aim', true);
+    sync();
+    const kept = touch.latched.has('aim') && lit.has('on') && held.held('aim');
+    held.clear();
+    sync();
+    const dropped = !touch.latched.size && !lit.has('on') && !held.held('aim');
+    const src = readFileSync(new URL('../src/core/Input.ts', import.meta.url), 'utf8');
+    const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    const everyFrame = /private updateHud\(dt: number\): void \{[^]*?this\.touch\.sync\(\);/.test(game) && /window\.addEventListener\('blur', \(\) => this\.down\.clear\(\)/.test(src);
+    check(kept && dropped && everyFrame,
+      `touch: a latched AIM goes dark when the game lets go of it (${kept ? 'kept while held' : 'lost while held'}, ${dropped ? 'dark after a release' : 'still lit after a release'})`);
+  }
   // Hosting the night on this device, LEAVE GAME asks for a second press. Its words stay on one line of the menu
   // column (30em of 1.55em capitals: about 40 letters) and name the press: it read "LEAVING ENDS THE NIGHT FOR
   // EVERYONE. LEAVE?" on two lines.

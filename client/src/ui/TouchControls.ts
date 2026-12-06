@@ -254,6 +254,19 @@ export class TouchControls {
     label('barricade', seat ? 'SEAT' : def('barricade'));
   }
 
+  /**
+   * Every frame: a latched button the game no longer holds goes dark. Everything held is let go when the window
+   * loses focus (another app, a notification) and when the chat opens, but the latch was kept here: AIM stayed lit
+   * with the survivor no longer aiming, and the next tap only switched the light off.
+   */
+  sync(): void {
+    for (const a of this.latched) {
+      if (this.input.touchHolds(a)) continue;
+      this.latched.delete(a);
+      this.buttons.get(a)?.classList.remove('on');
+    }
+  }
+
   /** Shows how the survivor stands: CROUCH glows while crouched, and says PRONE lying down. */
   setStance(stance: 'stand' | 'crouch' | 'prone'): void {
     const b = this.buttons.get('crouch');
