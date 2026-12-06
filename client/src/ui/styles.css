@@ -915,7 +915,8 @@ body.pad-nav .pad-hints.show { display: flex; }
   --s: 56px; width: calc(var(--s) * var(--tc-scale)); height: calc(var(--s) * var(--tc-scale));
   border: 1.5px solid rgba(255,255,255,0.3); background: rgba(10,13,18,0.38); color: rgba(236,230,220,0.85);
   font-family: var(--font-display); font-size: calc(10px * var(--tc-scale)); letter-spacing: 0.04em; line-height: 1.1; }
-.tc-btn.on { background: rgba(212,154,90,0.42); border-color: var(--accent); color: #fff; }
+/* (AIM is lit the same way while the survivor aims, whether a tap latched it or the game toggled it.) */
+.tc-btn.on, .tc-btn.aim.lit { background: rgba(212,154,90,0.42); border-color: var(--accent); color: #fff; }
 .tc-btn.fire { --s: 96px; right: calc(24px * var(--tc-scale) + env(safe-area-inset-right)); bottom: calc(34px * var(--tc-scale) + var(--tc-lift)); font-size: calc(13px * var(--tc-scale)); border-color: rgba(181,66,58,0.7); }
 .tc-btn.aim { --s: 66px; right: calc(134px * var(--tc-scale) + env(safe-area-inset-right)); bottom: calc(22px * var(--tc-scale) + var(--tc-lift)); }
 .tc-btn.jump { --s: 58px; right: calc(128px * var(--tc-scale) + env(safe-area-inset-right)); bottom: calc(104px * var(--tc-scale) + var(--tc-lift)); }

@@ -276,6 +276,14 @@ export class TouchControls {
     if (b.textContent !== label) b.textContent = label;
   }
 
+  /**
+   * Shows whether the survivor is aiming (AIM glows). With Aim behavior on Toggle a tap is not latched here, the game
+   * keeps the aim itself: the button went dark as the finger left it, with the survivor still aiming.
+   */
+  setAim(on: boolean): void {
+    this.buttons.get('aim')?.classList.toggle('lit', on);
+  }
+
   /** Shows whether the flashlight is on (its button glows). */
   setLight(on: boolean): void {
     this.buttons.get('flashlight')?.classList.toggle('lit', on);

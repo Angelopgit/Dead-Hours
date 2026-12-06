@@ -402,6 +402,18 @@ check(none === null, 'nothing near: full speed');
     const everyFrame = /private updateHud\(dt: number\): void \{[^]*?this\.touch\.sync\(\);/.test(game) && /window\.addEventListener\('blur', \(\) => this\.down\.clear\(\)/.test(src);
     check(kept && dropped && everyFrame,
       `touch: a latched AIM goes dark when the game lets go of it (${kept ? 'kept while held' : 'lost while held'}, ${dropped ? 'dark after a release' : 'still lit after a release'})`);
+    // With Aim behavior on Toggle the tap is not latched (the game keeps the aim), so AIM went dark as the finger left
+    // it with the survivor still aiming. The button is lit from the survivor's own aim, the same way a latch lights it.
+    const aimLit = new Set<string>();
+    const aimBtn = { buttons: new Map([['aim', { classList: { toggle: (c: string, v: boolean) => { if (v) aimLit.add(c); else aimLit.delete(c); } } }]]) };
+    const setAim = (on: boolean) => (TouchControls.prototype.setAim as ((on: boolean) => void) | undefined)?.call(aimBtn, on);
+    setAim(true);
+    const shown = aimLit.has('lit');
+    setAim(false);
+    const tc = readFileSync(new URL('../src/ui/TouchControls.ts', import.meta.url), 'utf8');
+    check(shown && !aimLit.has('lit') && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setAim\(p\.aiming\);/.test(game)
+      && /\n\.tc-btn\.on, \.tc-btn\.aim\.lit \{[^}]*border-color: var\(--accent\)/.test(readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8')) && /action === 'aim' && settings\.value\.controls\.aimMode === 'toggle'/.test(tc),
+      `touch: AIM is lit while the survivor aims, also with Aim behavior on Toggle (${shown ? 'lit from the aim' : 'dark while aiming'})`);
   }
   // Hosting the night on this device, LEAVE GAME asks for a second press. Its words stay on one line of the menu
   // column (30em of 1.55em capitals: about 40 letters) and name the press: it read "LEAVING ENDS THE NIGHT FOR
