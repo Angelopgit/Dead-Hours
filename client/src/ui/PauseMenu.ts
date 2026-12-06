@@ -18,6 +18,9 @@ export class PauseMenu {
   private panel: HTMLElement | null = null;
   private readonly main: HTMLElement;
   private refresh: ReturnType<typeof setInterval> | null = null;
+  /** Whether the open panel stands over the menu's words (the menu is hidden while it does). */
+  private covered = false;
+  private readonly sizes = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.coverMenu()) : null;
 
   /**
    * Online the night goes on behind the menu, quitting means leaving the room, PLAYERS has voice and chat controls,
@@ -94,14 +97,25 @@ export class PauseMenu {
     const panel = this.panel;
     if (!panel) return;
     this.el.append(panel);
-    const covered = panelCoversMenu(panel, this.main);
-    // The stylesheet's centring back at the end (see MainMenu.openPanel).
-    gsap.fromTo(panel, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out', clearProps: 'transform' });
-    if (covered) {
-      gsap.killTweensOf(this.main); // the fade back from a panel just closed
-      gsap.to(this.main, { opacity: 0, duration: 0.3 });
-      this.main.style.pointerEvents = 'none';
-    }
+    this.coverMenu();
+    // The stylesheet's centring back at the end (see MainMenu.openPanel). Its size is watched from then on.
+    gsap.fromTo(panel, { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.4, ease: 'power3.out', clearProps: 'transform',
+      onComplete: () => { if (this.panel === panel) this.sizes?.observe(panel); } });
+  }
+
+  /**
+   * Hides the menu while the panel would slice through its words, and brings it back when it no longer does. That
+   * was decided only as the panel opened: with the settings open, a window that shrank (leaving fullscreen, a tablet
+   * turned upright) had the panel printed over PAUSED and every item, and one that grew kept the menu hidden.
+   */
+  private coverMenu(): void {
+    if (!this.panel) return;
+    const covered = panelCoversMenu(this.panel, this.main);
+    if (covered === this.covered) return;
+    this.covered = covered;
+    gsap.killTweensOf(this.main); // the fade back from a panel just closed
+    gsap.to(this.main, { opacity: covered ? 0 : 1, duration: 0.3 });
+    this.main.style.pointerEvents = covered ? 'none' : '';
   }
 
   get settingsOpen(): boolean {
@@ -111,8 +125,10 @@ export class PauseMenu {
   closeSettings(): void {
     if (this.refresh) clearInterval(this.refresh);
     this.refresh = null;
+    if (this.panel) this.sizes?.unobserve(this.panel);
     this.panel?.remove();
     this.panel = null;
+    this.covered = false;
     gsap.killTweensOf(this.main);
     gsap.to(this.main, { opacity: 1, duration: 0.3 });
     this.main.style.pointerEvents = '';
@@ -120,11 +136,13 @@ export class PauseMenu {
 
   show(parent: HTMLElement): void {
     parent.append(this.el);
+    this.sizes?.observe(this.el);
     gsap.fromTo(this.el, { opacity: 0 }, { opacity: 1, duration: 0.25 });
   }
 
   hide(): void {
     this.closeSettings();
+    this.sizes?.disconnect();
     this.el.remove();
   }
 }

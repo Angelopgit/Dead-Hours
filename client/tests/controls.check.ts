@@ -646,6 +646,18 @@ check(none === null, 'nothing near: full speed');
   const menu = readFileSync(new URL('../src/ui/MainMenu.ts', import.meta.url), 'utf8');
   check(/new ResizeObserver\(\(\) => this\.coverMenu\(\)\)/.test(menu) && /\.observe\(this\.el\)/.test(menu) && /\.observe\(el\)/.test(menu),
     'the main menu re-checks whether a panel covers it when the window or the panel changes size');
+  // The pause menu decided it the same way, once: with its settings open, a window that shrank to 768 px (a tablet
+  // turned upright) had the panel printed over PAUSED and every item, and one opened narrow and then widened kept the
+  // menu hidden beside the panel.
+  {
+    const pause = readFileSync(new URL('../src/ui/PauseMenu.ts', import.meta.url), 'utf8');
+    const watches = /new ResizeObserver\(\(\) => this\.coverMenu\(\)\)/.test(pause) && /\.observe\(this\.el\)/.test(pause) && /\.observe\(panel\)/.test(pause);
+    const cover = /private coverMenu\(\): void \{[^]*?\n {2}\}/.exec(pause)?.[0] ?? '';
+    const bothWays = /panelCoversMenu\(this\.panel, this\.main\)/.test(cover) && /opacity: covered \? 0 : 1/.test(cover) && /pointerEvents = covered \? 'none' : ''/.test(cover);
+    const fresh = /closeSettings\(\): void \{[^]*?unobserve\(this\.panel\)[^]*?this\.covered = false;/.test(pause) && /hide\(\): void \{[^]*?this\.sizes\?\.disconnect\(\)/.test(pause);
+    check(watches && bothWays && fresh,
+      `the pause menu re-checks whether a panel covers it when the window or the panel changes size (${watches ? 'watches both' : 'decided once'}, ${bothWays ? 'hides and shows' : 'one way only'})`);
+  }
   // The touch hint said "Turn your phone sideways." to tablets already on their side (1024x768, 1024x600; phones on
   // their side hide the hint): that sentence shows only while the screen is upright.
   check(/h\('span', \{ class: 'upright' \}, ' Turn your phone sideways\.'\)/.test(menu) && prop('.menu-hint .upright', 'display') === 'none'
