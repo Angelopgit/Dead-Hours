@@ -33,6 +33,16 @@ const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _w = new THREE.Vect
  * flight the simulation uses, so it lands where it shows), each throw flying from the events
  * (corrected at every bounce the server reports), and the explosions and fires they end in.
  */
+/**
+ * What becomes of a readied throw this frame. Letting its key go throws it. But the key also reads as let go when a
+ * menu or the chat takes the keys and when the window loses focus (Input.letGo counts those, `readiedAt` is the count
+ * when it was readied): the grenade flew as the pause menu closed, with no key held, or as another window came to the
+ * front. Then it is put away instead.
+ */
+export function readiedThrow(held: boolean, readiedAt: number, letGo: number): 'held' | 'thrown' | 'away' {
+  return letGo !== readiedAt ? 'away' : held ? 'held' : 'thrown';
+}
+
 export class Throwables {
   private readonly flying = new Map<number, Flying>();
   /** Glowing beads along the path (an instanced mesh: lines and points are 1 px or unsupported on some GPUs). */

@@ -399,7 +399,7 @@ check(none === null, 'nothing near: full speed');
     const dropped = !touch.latched.size && !lit.has('on') && !held.held('aim');
     const src = readFileSync(new URL('../src/core/Input.ts', import.meta.url), 'utf8');
     const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
-    const everyFrame = /private updateHud\(dt: number\): void \{[^]*?this\.touch\.sync\(\);/.test(game) && /window\.addEventListener\('blur', \(\) => this\.down\.clear\(\)/.test(src);
+    const everyFrame = /private updateHud\(dt: number\): void \{[^]*?this\.touch\.sync\(\);/.test(game) && /window\.addEventListener\('blur', \(\) => \{\s*this\.down\.clear\(\);/.test(src);
     check(kept && dropped && everyFrame,
       `touch: a latched AIM goes dark when the game lets go of it (${kept ? 'kept while held' : 'lost while held'}, ${dropped ? 'dark after a release' : 'still lit after a release'})`);
     // With Aim behavior on Toggle the tap is not latched (the game keeps the aim), so AIM went dark as the finger left
@@ -434,6 +434,34 @@ check(none === null, 'nothing near: full speed');
     check(through === 'true,false,false,false,true' && /const handsTaken = !!this\.cycle \|\| !!this\.seated\?\.driver;/.test(pc)
       && /this\.aimToggled = aimToggle\(input\.pressed\('aim'\), this\.aimToggled, handsTaken\);/.test(pc) && /if \(handsTaken\) this\.aiming = this\.aimToggled = false;/.test(pc),
       `a toggled aim is let go at the wheel, not kept for the way out of the car (${through})`);
+  }
+  // A grenade readied with its key held is thrown when the key is let go. The key also read as let go when the pause
+  // menu or the chat took the keys and when the window lost focus: the grenade flew as the menu closed, with no key
+  // held (solo: 2 grenades, 1 after RESUME), or as another window came to the front. It is put away then.
+  {
+    const { Input: In } = await import('../src/core/Input');
+    const { readiedThrow } = await import('../src/gameplay/Throwables') as { readiedThrow?: (held: boolean, readiedAt: number, letGo: number) => string };
+    const keys = new In({ requestPointerLock: noop } as unknown as HTMLElement);
+    keys.enabled = true;
+    keys.uiNav = false;
+    const count = () => (keys as unknown as { letGo?: number }).letGo ?? -1;
+    const fate = (at: number) => readiedThrow?.(keys.held('grenade'), at, count()) ?? 'no rule';
+    keys.virtual('Touch', 'grenade', true);
+    const at = count();
+    const held = fate(at);
+    keys.virtual('Touch', 'grenade', false);
+    const released = fate(at);
+    keys.virtual('Touch', 'grenade', true);
+    keys.clear();
+    const taken = fate(at);
+    const src = readFileSync(new URL('../src/core/Input.ts', import.meta.url), 'utf8');
+    const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+    const wired = /addEventListener\('blur', \(\) => \{\s*this\.down\.clear\(\);\s*this\.letGo\+\+;/.test(src)
+      && /t\.priming = kind;\s*this\.readiedAt = input\.letGo;/.test(game)
+      && /const fate = t\.priming === kind \? readiedThrow\(input\.held\(action\), this\.readiedAt, input\.letGo\) : 'held';\s*if \(fate === 'away'\) t\.priming = null;\s*if \(fate === 'thrown'\) \{/.test(game)
+      && /private clearIntents\(\): void \{[^}]*this\.wantThrow = null;\s*this\.throws\.priming = null;/.test(game);
+    check(held === 'held' && released === 'thrown' && taken === 'away' && wired,
+      `a readied grenade is put away, not thrown, when a menu, the chat or another window takes the keys (key held: ${held}, let go: ${released}, keys taken: ${taken})`);
   }
   // Hosting the night on this device, LEAVE GAME asks for a second press. Its words stay on one line of the menu
   // column (30em of 1.55em capitals: about 40 letters) and name the press: it read "LEAVING ENDS THE NIGHT FOR

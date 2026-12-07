@@ -202,8 +202,17 @@ export class Input {
     }, opts);
     window.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { ...opts, passive: true });
     window.addEventListener('contextmenu', (e) => { if (this.enabled) e.preventDefault(); }, opts);
-    window.addEventListener('blur', () => this.down.clear(), opts);
+    window.addEventListener('blur', () => {
+      this.down.clear();
+      this.letGo++;
+    }, opts);
   }
+
+  /**
+   * Counts the times everything held was let go by something other than the player: a menu or the chat taking the
+   * keys (clear), the window losing focus. Whatever acts when a key is released (a readied throw) compares it.
+   */
+  letGo = 0;
 
   get locked(): boolean {
     return document.pointerLockElement === this.target;
@@ -566,6 +575,7 @@ export class Input {
       }
     }
     this.down.clear();
+    this.letGo++;
     this.pressedThisFrame.clear();
     this.lookX = this.lookY = 0;
     this.turnX = this.turnY = 0;

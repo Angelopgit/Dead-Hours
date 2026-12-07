@@ -34,7 +34,7 @@ import { setZombieDetail } from '../characters/Decay';
 import { createWeaponModel, sightOf, type Sight, type WeaponModel } from '../weapons/WeaponModels';
 import { Effects } from '../effects/Effects';
 import { Pyro, type BurnPoint } from '../effects/Pyro';
-import { Throwables } from './Throwables';
+import { readiedThrow, Throwables } from './Throwables';
 import { Wrecks } from './Wrecks';
 import { StructureView } from './StructureView';
 import { Rubble } from '../effects/Rubble';
@@ -201,6 +201,8 @@ export class GameSession {
   private readonly ruins: StructureView;
   private readonly burnPoints: BurnPoint[] = [];
   private wantThrow: ThrowKind | null = null;
+  /** Input.letGo when the throw now readied was readied (see readiedThrow). */
+  private readiedAt = 0;
   private readonly zombies: ZombieView;
   private readonly raid: RaidView;
   private readonly limbs: LimbView;
@@ -888,6 +890,9 @@ export class GameSession {
     this.fireBuffer = 0;
     this.wantReload = this.wantMelee = this.wantHeal = false;
     this.wantSlot = null;
+    // (A readied grenade goes back in the pocket: it was thrown as the menu closed, or on getting back up.)
+    this.wantThrow = null;
+    this.throws.priming = null;
     this.stopReviving();
   }
 
@@ -3051,11 +3056,15 @@ export class GameSession {
         else if (a.limb) this.hud.feedLine('HANDS FULL');
         else if (a.action !== 'throw') {
           t.priming = kind;
+          this.readiedAt = input.letGo;
           this.throwKind = kind;
           audio.throwReady(kind, this.handPos());
         }
       }
-      if (t.priming === kind && !input.held(action)) {
+      // The keys taken away (the chat opening, the window losing focus) is not the player letting go: no throw.
+      const fate = t.priming === kind ? readiedThrow(input.held(action), this.readiedAt, input.letGo) : 'held';
+      if (fate === 'away') t.priming = null;
+      if (fate === 'thrown') {
         // The other one held as this one is let go (Y with a throw ready on a controller): it is readied instead.
         const other = kind === 'frag' ? 'molotov' : 'frag';
         const otherAction = other === 'frag' ? 'grenade' : 'molotov';
