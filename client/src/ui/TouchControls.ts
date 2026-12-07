@@ -42,6 +42,15 @@ const BUTTONS: ButtonDef[] = [
  * with a tap. CROUCH works like a controller's B: a tap crouches or stands, held a moment it goes
  * prone, and while sprinting it dives. Multi-touch throughout; each finger is tracked by its pointer id.
  */
+/**
+ * What the LIGHT button's glow shows. On foot and in a passenger seat it is the chest lamp. At the wheel the button
+ * switches the headlights instead (`headlights`: shining or not, null when not at the wheel), and the glow stayed
+ * with the chest lamp: it glowed on with the headlights switched off, or stayed dark with them on.
+ */
+export function lightShown(headlights: boolean | null, lamp: boolean): boolean {
+  return headlights ?? lamp;
+}
+
 export class TouchControls {
   readonly el: HTMLElement;
   private readonly base = h('div', { class: 'tc-stick' }, h('div', { class: 'tc-knob' }));
@@ -284,7 +293,7 @@ export class TouchControls {
     this.buttons.get('aim')?.classList.toggle('lit', on);
   }
 
-  /** Shows whether the flashlight is on (its button glows). */
+  /** Shows whether the light the button switches is on (the button glows): see lightShown. */
   setLight(on: boolean): void {
     this.buttons.get('flashlight')?.classList.toggle('lit', on);
   }

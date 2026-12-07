@@ -57,7 +57,7 @@ import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
 import { ResultsScreen, TeamResults } from '../ui/ResultsScreen';
 import { WeaponTablePanel } from '../ui/WeaponTablePanel';
-import { TouchControls } from '../ui/TouchControls';
+import { lightShown, TouchControls } from '../ui/TouchControls';
 import { AimAssist } from './AimAssist';
 import { GunsmithPanel } from '../ui/GunsmithPanel';
 import { GunsmithStage } from '../weapons/GunsmithStage';
@@ -4147,6 +4147,8 @@ export class GameSession {
     this.touch.setStance(p.stance);
     this.touch.sync();
     this.touch.setAim(p.aiming);
+    const wheel = this.driving;
+    this.touch.setLight(lightShown(wheel ? wheel.lights && wheel.vehicle.engine : null, flashlight()?.on ?? true));
     hud.setFps(this.engine.fps, this.link ? this.link.rtt : null);
 
     // Pain: hits flash the screen edges red; low health keeps a pulse there.

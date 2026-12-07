@@ -414,6 +414,14 @@ check(none === null, 'nothing near: full speed');
     check(shown && !aimLit.has('lit') && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setAim\(p\.aiming\);/.test(game)
       && /\n\.tc-btn\.on, \.tc-btn\.aim\.lit \{[^}]*border-color: var\(--accent\)/.test(readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8')) && /action === 'aim' && settings\.value\.controls\.aimMode === 'toggle'/.test(tc),
       `touch: AIM is lit while the survivor aims, also with Aim behavior on Toggle (${shown ? 'lit from the aim' : 'dark while aiming'})`);
+    // At the wheel LIGHT switches the headlights, but its glow stayed with the chest lamp: it glowed on with the
+    // headlights off, or stayed dark with them on. The glow follows the light the button switches.
+    const { lightShown } = await import('../src/ui/TouchControls') as { lightShown?: (headlights: boolean | null, lamp: boolean) => boolean };
+    const glow = lightShown ? [lightShown(null, true), lightShown(null, false), lightShown(false, true), lightShown(true, false)].join(',') : 'no rule';
+    const drive = readFileSync(new URL('../src/gameplay/Driving.ts', import.meta.url), 'utf8');
+    check(glow === 'true,false,false,true' && /if \(input\.pressed\('flashlight'\)\) this\.lights = !this\.lights;/.test(drive)
+      && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setLight\(lightShown\(wheel \? wheel\.lights && wheel\.vehicle\.engine : null, flashlight\(\)\?\.on \?\? true\)\);/.test(game),
+      `touch: LIGHT glows with the headlights at the wheel and with the chest lamp on foot (${glow})`);
   }
   // Hosting the night on this device, LEAVE GAME asks for a second press. Its words stay on one line of the menu
   // column (30em of 1.55em capitals: about 40 letters) and name the press: it read "LEAVING ENDS THE NIGHT FOR
