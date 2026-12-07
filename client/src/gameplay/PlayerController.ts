@@ -15,6 +15,15 @@ const _vp: Vec3 = { x: 0, y: 0, z: 0 };
 const VAULT_EYE = 0.95;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+/**
+ * The aim toggle after this frame (Aim behavior on Toggle): a press flips it, and it is let go while the hands are
+ * on a steering wheel or handlebars. At the wheel it was kept, and an aim press there flipped it unseen, so
+ * getting out of a car dropped the survivor straight down the sights (the handlebars always let it go).
+ */
+export function aimToggle(pressed: boolean, toggled: boolean, handsTaken: boolean): boolean {
+  return !handsTaken && (pressed ? !toggled : toggled);
+}
+
 /** A dolphin dive: flying forward off a sprint, then sliding along on the belly. */
 export interface Dive {
   /** Seconds since the leap. */
@@ -629,8 +638,10 @@ export class PlayerController {
       if (toggle) this.crouchLatch = this.pendingUncrouch = false;
     }
     const aimMode = settings.value.controls.aimMode;
+    // Hands on the wheel or the bars: nothing to aim.
+    const handsTaken = !!this.cycle || !!this.seated?.driver;
     if (aimMode === 'toggle') {
-      if (input.pressed('aim')) this.aimToggled = !this.aimToggled;
+      this.aimToggled = aimToggle(input.pressed('aim'), this.aimToggled, handsTaken);
       this.aiming = this.aimToggled;
     } else {
       this.aiming = input.held('aim');
@@ -640,8 +651,7 @@ export class PlayerController {
     this.moveX = r;
     this.moveY = f;
     this.moveYRaw = f;
-    // Hands on the bars: nothing to aim.
-    if (this.cycle) this.aiming = this.aimToggled = false;
+    if (handsTaken) this.aiming = this.aimToggled = false;
   }
   private crouchHeld = false;
   private sprintHeld = false;

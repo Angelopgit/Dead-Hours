@@ -423,6 +423,18 @@ check(none === null, 'nothing near: full speed');
       && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setLight\(lightShown\(wheel \? wheel\.lights && wheel\.vehicle\.engine : null, flashlight\(\)\?\.on \?\? true\)\);/.test(game),
       `touch: LIGHT glows with the headlights at the wheel and with the chest lamp on foot (${glow})`);
   }
+  // Aim behavior on Toggle: the toggle was kept at the wheel (where nothing is aimed, and an aim press flipped it
+  // unseen), so getting out of a car dropped the survivor straight down the sights. The wheel lets it go, as the
+  // handlebars always did.
+  {
+    const { aimToggle } = await import('../src/gameplay/PlayerController') as { aimToggle?: (pressed: boolean, toggled: boolean, handsTaken: boolean) => boolean };
+    // Aiming, then a frame at the wheel, then on foot again; and a press made at the wheel.
+    const through = aimToggle ? [aimToggle(true, false, false), aimToggle(false, true, true), aimToggle(false, aimToggle(false, true, true), false), aimToggle(true, false, true), aimToggle(false, true, false)].join(',') : 'no rule';
+    const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
+    check(through === 'true,false,false,false,true' && /const handsTaken = !!this\.cycle \|\| !!this\.seated\?\.driver;/.test(pc)
+      && /this\.aimToggled = aimToggle\(input\.pressed\('aim'\), this\.aimToggled, handsTaken\);/.test(pc) && /if \(handsTaken\) this\.aiming = this\.aimToggled = false;/.test(pc),
+      `a toggled aim is let go at the wheel, not kept for the way out of the car (${through})`);
+  }
   // Hosting the night on this device, LEAVE GAME asks for a second press. Its words stay on one line of the menu
   // column (30em of 1.55em capitals: about 40 letters) and name the press: it read "LEAVING ENDS THE NIGHT FOR
   // EVERYONE. LEAVE?" on two lines.
