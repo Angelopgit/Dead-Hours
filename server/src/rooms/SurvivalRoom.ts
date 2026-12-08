@@ -4,7 +4,7 @@ import {
   BUILD_SLOTS, C2S, CHAT, GAME, HOST_IN, HOST_OUT, NightHost, ROOMS, S2C, VERSION_MISMATCH, censor, cleanChat, decodeBuild, sanitizeBuild,
   type ChatLine, type CreateOptions, type HostDown, type HostMember, type HostRun, type HostUp, type Hosting, type JoinOptions, type LobbyMsg,
   type Loadout, type OverMsg, type PlayerStats, type RoomStatus, type RtcIn, type RunResult, type TalkMsg, type UnlockState, type WeaponId,
-  NO_UNLOCKS, PRIMARY_WEAPONS, SECONDARY_WEAPONS, levelFor,
+  NO_UNLOCKS, PRIMARY_WEAPONS, SECONDARY_WEAPONS, levelFor, runCounts,
 } from '@dead-hours/shared';
 import { createWorld } from '../game/world';
 import { claimCode, releaseCode, renewCode } from '../net/codes';
@@ -517,7 +517,7 @@ export class SurvivalRoom extends Room {
     const { survived, stats } = sure ?? { survived: 0, stats: { ...NO_STATS } };
     const store = services.store;
     // Gone before the outbreak with nothing done: not a run worth a place on the boards.
-    const counts = survived > 0 || stats.kills > 0;
+    const counts = runCounts(survived, stats);
     const ranks = store && m.owner && counts && sure
       ? store.recordRun({ owner: m.owner, name: m.name, appearance: m.appearance, mode: hosted ? 'hosted' : 'online', survived, stats }).catch((e) => {
         console.warn('[dead-hours] could not record a run:', e);

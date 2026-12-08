@@ -57,7 +57,8 @@ function conceal(el: HTMLElement): void {
  */
 function xpLine(el: HTMLElement, gained: number, before: number, after: number, run: { survived: number; stats: PlayerStats }, offline: boolean): void {
   if (gained <= 0) {
-    el.textContent = offline ? '' : 'NO XP SAVED FOR THIS RUN';
+    // (Nothing to say of a run that earned none.)
+    el.textContent = offline || runXp(run.survived, run.stats).total <= 0 ? '' : 'NO XP SAVED FOR THIS RUN';
     return;
   }
   const parts = runXp(run.survived, run.stats).parts.map((p) => `${p.label} +${p.xp}`).join(', ');

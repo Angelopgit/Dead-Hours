@@ -48,6 +48,15 @@ export function runXp(survived: number, s: Pick<PlayerStats, 'kills' | 'headshot
   return { total, parts };
 }
 
+/**
+ * A run worth keeping: time survived after the outbreak began, or a kill. One that ended before
+ * the outbreak with nothing done is not a night on the profile, a place on the boards or XP,
+ * however it ended (death, leaving, alone or in a room).
+ */
+export function runCounts(survived: number, stats: Pick<PlayerStats, 'kills'>): boolean {
+  return survived > 0 || stats.kills > 0;
+}
+
 export const MAX_LEVEL = 50;
 
 /** Total XP at which `level` begins (level 1 at 0, 2 at 300, 5 at 1,800, 10 at 6,300). */

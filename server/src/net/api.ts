@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { matchMaker } from 'colyseus';
-import { GAME, ROOMS, type RoomListing } from '@dead-hours/shared';
+import { GAME, ROOMS, runCounts, type RoomListing } from '@dead-hours/shared';
 import { services } from '../services';
 import { unlocksOf, type BoardKind } from '../store';
 import { roomForCode } from './codes';
@@ -131,6 +131,8 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
       const run = plausibleRun(b);
       const name = cleanName(b?.name) || 'Survivor';
       if (!run) return send(res, 422, { error: 'RUN NOT ACCEPTED' }), true;
+      // Over before the outbreak with nothing done: not a night, here as in a room (SurvivalRoom.record).
+      if (!runCounts(run.survived, run.stats)) return send(res, 200, { rankSurvival: null, rankKills: null, gained: 0 }), true;
       if (!allowRun(owner, req.socket.remoteAddress ?? '')) return send(res, 429, { error: 'TOO MANY RUNS' }), true;
       send(res, 200, await store.recordRun({ owner, name, appearance: cleanAppearance(b?.appearance), mode: 'solo', ...run }));
     } else if (path === '/api/auth/providers' && req.method === 'GET') {

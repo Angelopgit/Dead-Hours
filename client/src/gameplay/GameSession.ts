@@ -4,7 +4,7 @@ import {
   BOOSTS, BARRICADE, BICYCLE, C2S, COMBAT, DOOR_WOOD, STRUCTURE_STATE, DOWNED, DRIVE_FLAG, GAME, GORE, HORDES, LULLS, MELEE, isMelee, Mirror, isGoreGun, NEIGHBORHOOD, boostLeft, type BoostId, hordeAt, lullLeft, PLAYER, PRIMARY_WEAPONS, SECONDARY_WEAPONS, SERUM, SKATEBOARD, SUPPLY_DROPS, SKATE_TRICKS, Simulation, VEHICLE, WEAPONS, seatDrop, seatStands, mansTurret, LIMB_NAME,
   encodeAppearance, isLeg, outsideBy, packDrive, packMotion, sanitizeAppearance,
   findVault, porches, type Porch, type VaultChoice, type VaultPlan,
-  buildable, defaultBuild, encodeBuild, sanitizeBuild, type WeaponBuild,
+  buildable, defaultBuild, encodeBuild, runCounts, sanitizeBuild, type WeaponBuild,
   type ActMsg, type BarricadeSlot, type Bicycle, type BikeSeat, type ArsenalTick, type BeginMsg, type Interactable, type LimbCut, type LimbZone, type MapDefinition, type NavGrid,
   type OverMsg, type PlayerMotion, type SimEvent, type SimLimb, type SimPlayer, type Skateboard, type ThrowKind, type Vec3, type Vehicle, type WeaponId, type ZombieKind,
 } from '@dead-hours/shared';
@@ -877,7 +877,7 @@ export class GameSession {
     if (this.link) return;
     const survived = this.survivedNow();
     const stats = { ...this.me.stats };
-    if (survived > 0 || stats.kills > 0) void account.reportSolo(survived, stats);
+    if (runCounts(survived, stats)) void account.reportSolo(survived, stats);
   }
 
   /** Seconds survived so far: from the outbreak (or from joining after it), less any time spent dead. */
@@ -3851,6 +3851,8 @@ export class GameSession {
       this.results = new ResultsScreen(run, [['RETRY', () => this.onRetry()], ['MAIN MENU', () => this.onQuit()]]);
       this.results.show(this.ui);
       // On the boards (when the game server can be reached), marked as a solo run, and its XP on the profile.
+      // (Not a death before the outbreak with nothing done: that is no night, as when it is left.)
+      if (!runCounts(run.survived, run.stats)) return;
       const before = account.xp;
       void account.reportSolo(run.survived, run.stats).then((r) => {
         this.results?.setRanks(r);

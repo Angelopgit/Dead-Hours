@@ -1321,9 +1321,24 @@ check(none === null, 'nothing near: full speed');
   const body = (name: string) => new RegExp(`\\n {2}private ${name}\\(\\): \\w+ \\{\\n([^]*?)\\n {2}\\}`).exec(game)?.[1] ?? '';
   const quit = body('quit'), left = body('reportLeft');
   check(quit.includes('this.reportLeft();') && quit.indexOf('this.reportLeft();') < quit.indexOf('this.onQuit();'), 'quitting from the pause menu reports the night before it is torn down');
-  check(/if \(this\.link\) return;/.test(left) && /const survived = this\.survivedNow\(\);/.test(left) && /if \(survived > 0 \|\| stats\.kills > 0\) void account\.reportSolo\(survived, stats\);/.test(left),
+  check(/if \(this\.link\) return;/.test(left) && /const survived = this\.survivedNow\(\);/.test(left) && /if \(runCounts\(survived, stats\)\) void account\.reportSolo\(survived, stats\);/.test(left),
     'a solo night that is left is saved like one that ends in death (not online, where the server records it; not before the outbreak with no kills)');
   check(/this\.survivedAtDeath = this\.survivedNow\(\);/.test(game) && (game.match(/this\.sim\.phaseTime - \(this\.joinedAt \|\| 0\) - this\.deadFor/g) ?? []).length === 1, 'the time survived is counted in one place for both');
+  // A solo death before the outbreak with nothing done was still sent: a night on the profile for no night, the
+  // gap the server keeps between runs spent, and NO XP SAVED FOR THIS RUN on the results. Leaving such a night
+  // and a room's record already kept it off; one rule (runCounts) now stands for all of them.
+  const { runCounts } = await import('@dead-hours/shared');
+  const none = { kills: 0 };
+  check(!runCounts(0, none) && runCounts(0.5, none) && runCounts(0, { kills: 1 }), 'a run counts with time survived after the outbreak or a kill, and not otherwise');
+  const shown = body('showResults');
+  const guard = shown.indexOf('if (!runCounts(run.survived, run.stats)) return;'), sent = shown.indexOf('account.reportSolo(run.survived, run.stats)');
+  check(guard > 0 && sent > guard && shown.indexOf('this.results.show(this.ui);') < guard, 'a solo death that does not count shows its results and is not sent as a run');
+  const room = readFileSync(new URL('../../server/src/rooms/SurvivalRoom.ts', import.meta.url), 'utf8');
+  const runsApi = readFileSync(new URL('../../server/src/net/api.ts', import.meta.url), 'utf8');
+  check(/const counts = runCounts\(survived, stats\);/.test(room) && runsApi.indexOf('if (!runCounts(run.survived, run.stats))') > 0 && runsApi.indexOf('if (!runCounts(run.survived, run.stats))') < runsApi.indexOf('if (!allowRun('),
+    'rooms and the solo run route hold to the same rule (before the gap between runs is spent)');
+  const resultsSrc = readFileSync(new URL('../src/ui/ResultsScreen.ts', import.meta.url), 'utf8');
+  check(/offline \|\| runXp\(run\.survived, run\.stats\)\.total <= 0 \? '' : 'NO XP SAVED FOR THIS RUN'/.test(resultsSrc), 'the results only say no XP was saved of a run that earned some');
 }
 
 // Alone, nothing moves while the pause menu is open, but under PAUSED it said "The night does not wait."

@@ -521,6 +521,11 @@ try {
     body: JSON.stringify({ name: 'Charlie', appearance: '', survived, stats: { kills, headshots: 0, shotsFired: kills * 3, shotsHit: kills, damageDealt: kills * 50, suppliesCollected: 1, damageTaken: 100, limbsSevered: 0, limbKills: 0 } }),
   });
   check((await solo(10, 400)).status === 422, 'an impossible solo run is refused');
+  // Over before the outbreak with nothing done: no night on the profile, and the next run is not held off.
+  const nightsOf = async () => (await api('/api/profile', { key: c.key })).body?.stats?.runs ?? 0;
+  const nights = await nightsOf();
+  const nothing = await solo(0, 0);
+  check(nothing.status === 200 && nothing.body?.gained === 0 && (await nightsOf()) === nights, 'a solo run that ended before the outbreak with no kills is not a night on the profile');
   const ok = await solo(300, 40);
   check(ok.status === 200 && ok.body?.rankSurvival === 1, 'a plausible solo run is ranked');
   check((await solo(320, 41)).status === 429, 'runs can\'t be posted back to back');
