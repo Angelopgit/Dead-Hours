@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHmac } from 'node:crypto';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client, type Room } from 'colyseus.js';
@@ -21,6 +21,7 @@ import {
 } from '@dead-hours/shared';
 import { TURN_TTL, iceConfig } from '../src/net/ice';
 import { plausibleRun } from '../src/net/plausible';
+import { profilePlaces } from '../src/store';
 
 let failures = 0;
 let passes = 0;
@@ -498,6 +499,16 @@ try {
   check(ra?.rankKills === 1 && rb?.rankSurvival === 1, 'leaderboard places come back with the results');
   check(ra?.rankSurvival === 2, `places are counted once every run is in (first to fall: #${ra?.rankSurvival} longest survival)`);
   check(rb?.rankKills === null, 'no kills, no place on the kills board');
+  // The profile said otherwise: a survivor whose nights had no kills was shown KILLS PLACE #2 here (#1 on a
+  // server where nobody had a kill yet), a place on a board that does not list them.
+  const bravo = (await api('/api/profile', { key: b.key })).body;
+  check(bravo?.stats?.runs === 1 && bravo.stats.bestKills === 0 && bravo.rankSurvival === 1 && bravo.rankKills === null, `nor with the profile (survival place #${bravo?.rankSurvival}, kills place ${bravo?.rankKills})`);
+  const places = { rankSurvival: 4, rankKills: 7 };
+  check(JSON.stringify(profilePlaces({ runs: 2, bestSurvived: 90, bestKills: 0 }, places)) === '{"rankSurvival":4,"rankKills":null}'
+    && JSON.stringify(profilePlaces({ runs: 1, bestSurvived: 0, bestKills: 3 }, places)) === '{"rankSurvival":null,"rankKills":7}'
+    && profilePlaces({ runs: 0, bestSurvived: 0, bestKills: 0 }, places).rankSurvival === null
+    && (readFileSync(new URL('../src/store.ts', import.meta.url), 'utf8').match(/\.\.\.profilePlaces\(/g) ?? []).length === 2,
+    'a profile has a place only on a board it is on, in the file store and the database one');
   check(!!ra?.xp && ra.xp === runXp(ra.survived, ra.stats).total && rb?.xp === runXp(rb.survived, rb.stats).total, `each run's XP comes back with the results (${ra?.xp}, ${rb?.xp})`);
   check(await until(() => a.lobby?.status === 'lobby'), 'room is back in the lobby');
   const board = (await api('/api/leaderboard')).body;

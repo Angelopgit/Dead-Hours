@@ -33,7 +33,7 @@ export interface Profile extends ProfileData {
   xp: number;
   level: number;
   entitlements: string[];
-  /** Places on the two boards (null before the first run). */
+  /** Places on the two boards (null off a board: before the first run, or with a best of zero there). */
   rankSurvival: number | null;
   rankKills: number | null;
 }
@@ -55,6 +55,21 @@ export interface RunRecord {
 export interface Ranks {
   rankSurvival: number | null;
   rankKills: number | null;
+}
+
+const NO_PLACE: Ranks = { rankSurvival: null, rankKills: null };
+
+/**
+ * The places shown with a profile: only on a board it is on, which takes a run and a best above
+ * zero there (what `board` lists and `placeRun` answers). A night with no kills is no place among
+ * the kills, however few have any.
+ */
+export function profilePlaces(stats: { runs: number; bestSurvived: number; bestKills: number }, r: Ranks): Ranks {
+  const ranked = stats.runs > 0;
+  return {
+    rankSurvival: ranked && stats.bestSurvived > 0 ? r.rankSurvival : null,
+    rankKills: ranked && stats.bestKills > 0 ? r.rankKills : null,
+  };
 }
 
 /** A recorded run: its places, the XP it earned and the profile's total after it. */
@@ -276,8 +291,7 @@ export class FileStore implements Store {
     return {
       name: p.name, appearance: p.appearance, primary: p.primary, builds: p.builds ?? '', updatedAt: p.updatedAt, stats: { ...p.stats },
       xp, level: levelFor(xp), entitlements: splitGrants(p.entitlements),
-      rankSurvival: ranked ? this.rank('bestSurvived', p.stats.bestSurvived, key) : null,
-      rankKills: ranked ? this.rank('bestKills', p.stats.bestKills, key) : null,
+      ...profilePlaces(p.stats, ranked ? { rankSurvival: this.rank('bestSurvived', p.stats.bestSurvived, key), rankKills: this.rank('bestKills', p.stats.bestKills, key) } : NO_PLACE),
     };
   }
 
@@ -559,7 +573,7 @@ export class PostgresStore implements Store {
 
   private async view(row: ProfileRow): Promise<Profile> {
     const ranked = row.runs > 0;
-    const r = ranked ? await this.ranks(row.key, row.best_survived, row.best_kills) : { rankSurvival: null, rankKills: null };
+    const r = ranked ? await this.ranks(row.key, row.best_survived, row.best_kills) : NO_PLACE;
     return {
       name: row.name, appearance: row.appearance, primary: row.primary_weapon, builds: row.builds ?? '', updatedAt: row.updated_at.getTime(),
       xp: row.xp ?? 0, level: levelFor(row.xp ?? 0), entitlements: splitGrants(row.entitlements),
@@ -567,7 +581,7 @@ export class PostgresStore implements Store {
         runs: row.runs, kills: row.kills, headshots: row.headshots, limbsSevered: row.limbs_severed,
         timeSurvived: row.time_survived, bestSurvived: row.best_survived, bestKills: row.best_kills,
       },
-      ...r,
+      ...profilePlaces({ runs: row.runs, bestSurvived: row.best_survived, bestKills: row.best_kills }, r),
     };
   }
 
