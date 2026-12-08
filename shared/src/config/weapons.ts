@@ -107,10 +107,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     stats: { damage: 0.4, fireRate: 0.5, handling: 0.85, range: 0.45 },
   },
   // Two M17s, one in each hand. One trigger pull fires the next gun in turn (right, left, right...),
-  // so the pair puts rounds out twice as fast as one; the magazine is both guns' rounds together.
+  // so the pair puts rounds out faster than one (600 a minute against 360); the magazine is both guns' rounds together.
   akimbo: {
     id: 'akimbo', name: 'Akimbo Pistols', model: 'AKIMBO M17', slot: 'secondary',
-    description: 'An M17 in each hand, fired in turn: twice the rounds and twice the rate, looser groups and a slower two-gun reload.',
+    description: 'An M17 in each hand, fired in turn: twice the rounds at a faster rate, looser groups and a slower two-gun reload.',
     damage: 24, pellets: 1, fireRate: 600, magazine: 30, startReserve: 90, reloadTime: 2.4,
     hipSpread: 3.0, aimSpread: 1.15, recoil: 0.42, range: 45, auto: false,
     mode: 'DUAL', noise: 52, draw: 0.55, penetration: 0, maxReserve: 150, hold: 'akimbo',
@@ -135,7 +135,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   battle: {
     id: 'battle', name: 'Battle Rifle', model: 'SCAR-H', slot: 'primary', exclusive: true,
-    description: 'Full-auto 7.62 mm: drops anything in two or three rounds and punches through.',
+    description: 'Full-auto 7.62 mm: drops most of the dead in two rounds and punches through.',
     damage: 50, pellets: 1, fireRate: 600, magazine: 20, startReserve: 100, reloadTime: 2.5,
     hipSpread: 3.4, aimSpread: 0.45, recoil: 0.85, range: 150, auto: true,
     mode: 'AUTO', noise: 78, draw: 0.6, penetration: 1, maxReserve: 180, hold: 'rifle',

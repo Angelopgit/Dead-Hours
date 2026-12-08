@@ -252,6 +252,34 @@ check(none === null, 'nothing near: full speed');
       && /\$\{keptLine\(kept\.secondary, kept\.melee\)\}/.test(panel) && !/M17 pistol and machete/.test(panel),
       'the table is told what this survivor carries, and no longer says "M17 pistol and machete" to everyone');
   }
+  // A weapon's description is read on the notice when a rare gun is taken from a drop, so what it promises is held to
+  // the numbers. The SCAR-H said it "drops anything in two or three rounds" at 50 a round (a bloater takes 4 to the
+  // body, a brute 9) and the akimbo pair "twice the rate" at 600 a minute against the M17's 360.
+  {
+    const { WEAPONS, ZOMBIES, ZONE_MULTIPLIER } = await import('@dead-hours/shared');
+    const NUM: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+    const kinds = Object.values(ZOMBIES);
+    const wrong: string[] = [];
+    for (const w of Object.values(WEAPONS)) {
+      const d = w.description;
+      const body = (rounds: number) => kinds.filter((z) => Math.ceil(z.health / (w.damage * w.pellets)) <= rounds).length;
+      const drops = /drops (anything|everything|most of the dead) in (\w+)(?: or (\w+))? rounds/.exec(d);
+      if (drops) {
+        const n = NUM[drops[3] ?? drops[2]] ?? 0;
+        const need = drops[1] === 'most of the dead' ? Math.floor(kinds.length / 2) + 1 : kinds.length;
+        if (body(n) < need) wrong.push(`${w.model}: ${body(n)} of ${kinds.length} kinds drop in ${n} rounds to the body`);
+      }
+      const belt = /(\d+)-round/.exec(d);
+      if (belt && Number(belt[1]) !== w.magazine) wrong.push(`${w.model}: holds ${w.magazine}, says ${belt[1]}`);
+      if (/head shot drops a brute/.test(d) && w.damage * ZONE_MULTIPLIER.head < ZOMBIES.brute.health) wrong.push(`${w.model}: a head shot leaves a brute standing`);
+    }
+    const pair = WEAPONS.akimbo, one = WEAPONS.pistol;
+    if (/twice the rate/.test(pair.description) && pair.fireRate < one.fireRate * 2) wrong.push(`${pair.model}: ${(pair.fireRate / one.fireRate).toFixed(2)} times the rate, says twice`);
+    if (/twice the rounds/.test(pair.description) && pair.magazine !== one.magazine * 2) wrong.push(`${pair.model}: ${pair.magazine} rounds against ${one.magazine}, says twice`);
+    if (/faster rate/.test(pair.description) && pair.fireRate <= one.fireRate) wrong.push(`${pair.model}: no faster than one`);
+    const read = /hud\.notify\(`\$\{WEAPONS\[e\.weapon\]\.model\} EQUIPPED`, WEAPONS\[e\.weapon\]\.description,/.test(readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8'));
+    check(read && !wrong.length, wrong.length ? `weapon descriptions promise more than their numbers give: ${wrong.join('; ')}` : 'weapon descriptions keep to their numbers (rounds to drop the dead, rates, belts, head shots)');
+  }
   // A card on the weapon table printed the stock gun: "30 rounds" for a rifle that comes off the table with 45 in an
   // extended magazine, and stock bars under a suppressor and a grip (the bag's cards had stock bars too). The cards
   // read the survivor's own guns, and again when the workbench hands back to the table.
