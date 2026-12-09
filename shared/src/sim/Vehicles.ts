@@ -177,6 +177,15 @@ export class Vehicles {
     else p.arsenal.dismount();
   }
 
+  /**
+   * Taking the roof gun puts both hands on its grips: an arm carried as a club is thrown aside
+   * first. (With it in hand the trigger swings, and nothing is swung from a seat, so the gun would
+   * stay silent.) Only where the seat is decided: a client's copy hears of the arm as of any dropped one.
+   */
+  private freeHands(p: SimPlayer): void {
+    if (this.manning(p.id)) this.sim.dropLimb(p, true);
+  }
+
   driver(v: Vehicle): SimPlayer | null {
     return v.seats[0] ? this.sim.players.get(v.seats[0]) ?? null : null;
   }
@@ -224,6 +233,7 @@ export class Vehicles {
     this.seated.set(p.id, [v, s]);
     p.work = null;
     this.place(p, v, s);
+    this.freeHands(p);
     this.hands(p.id);
     this.sim.emit({ type: 'vehicle', vehicle: v.id, stage: 'in', player: p.id, seat: s });
     if (s === 0) this.takeWheel(v, p);
@@ -242,6 +252,7 @@ export class Vehicles {
       v.seats[s] = p.id;
       this.seated.set(p.id, [v, s]);
       this.place(p, v, s);
+      this.freeHands(p);
       this.hands(p.id);
       this.sim.emit({ type: 'vehicle', vehicle: v.id, stage: 'seat', player: p.id, seat: s });
       if (from === 0) this.leftWheel(v);

@@ -7,6 +7,7 @@
  * once when a survivor first comes near.
  * Run with `npm run check:base`.
  */
+import { readFileSync } from 'node:fs';
 import {
   MAPLE_HOLLOW as map, Physics, initPhysics, createDoorBodies, buildNavGrid, Simulation, Mirror, captureSnapshot,
   WEAPONS, ARMORY_WEAPONS, VEHICLES, GARRISON, mansTurret, seatStands,
@@ -237,6 +238,47 @@ section('The Humvee and its gun');
   check(sim.switchSeat('p1') && sim.vehicles.manning('p1') === null && p.arsenal.weapon.id !== 'm2' && p.arsenal.out === p.arsenal.active, 'moving on gives them their own weapon back');
   sim.enterVehicle('p1', v.id, def.turret!.seat);
   check(sim.exitVehicle('p1') && p.arsenal.weapon.id !== 'm2' && sim.vehicles.gunner(v) === null, 'and so does getting out');
+  // With a severed arm in hand the trigger swings it, and nothing is swung from a seat: on the roof gun the
+  // trigger did nothing at all until the arm was thrown away by reaching for a gun (key 1 or 2).
+  {
+    const door = { x: v.pos.x, y: v.pos.y, z: v.pos.z + def.hz + 0.7 };
+    sim.setMotion('p1', { pos: door });
+    const z = sim.spawnZombie('walker', { x: door.x, y: door.y + 0.02, z: door.z + 1.4 }, 'idle');
+    sim.severArm(p, z, 'armR', 'shoulder', { x: 0, y: 0, z: 1 }, false, 40, false);
+    z.removeBody();
+    sim.zombies.length = 0;
+    run(sim, 2.5);
+    const arm = sim.limbs[sim.limbs.length - 1];
+    sim.setMotion('p1', { pos: { x: arm.pos.x, y: door.y, z: arm.pos.z - 0.7 } });
+    const got = sim.grabLimb('p1', arm.id);
+    run(sim, 0.8);
+    check(got && p.arsenal.limb === arm, 'a severed arm is picked up beside the Humvee');
+    sim.setMotion('p1', { pos: door });
+    run(sim, 0.1);
+    check(sim.enterVehicle('p1', v.id) && p.arsenal.limb === arm, 'at the wheel the arm is kept (it is theirs again when they get out)');
+    const up = sim.switchSeat('p1');
+    check(up && p.arsenal.weapon.id === 'm2' && !p.arsenal.limb && arm.holder === null, 'moving to the roof gun lets go of an arm carried as a club (both hands go on its grips)');
+    run(sim, 0.6);
+    const shot = sim.fire('p1', p.eye, { x: Math.cos(v.yaw), y: 0, z: Math.sin(v.yaw) }, true, 77);
+    check(shot === 'fired', `and the gun fires (${shot})`);
+    const at = { ...v.pos };
+    run(sim, 3);
+    const off = Math.hypot(arm.pos.x - v.pos.x, arm.pos.z - v.pos.z);
+    check(sim.limbs.includes(arm) && Number.isFinite(arm.pos.y) && off < 6 && arm.pos.y < v.pos.y + 0.6 && Math.hypot(v.pos.x - at.x, v.pos.z - at.z) < 0.05, `the arm lands beside the truck, which does not move (${off.toFixed(1)} m off, ${(arm.pos.y - v.pos.y).toFixed(2)} m up)`);
+    sim.exitVehicle('p1');
+    // Straight into the hatch from the ground: the same.
+    sim.setMotion('p1', { pos: { x: arm.pos.x, y: door.y, z: arm.pos.z - 0.7 } });
+    const again = sim.grabLimb('p1', arm.id);
+    run(sim, 0.8);
+    sim.setMotion('p1', { pos: door });
+    run(sim, 0.1);
+    check(again && sim.enterVehicle('p1', v.id, def.turret!.seat) && !p.arsenal.limb && arm.holder === null, 'climbing straight into the hatch lets go of it too');
+    const vehicles = readFileSync(new URL('../src/sim/Vehicles.ts', import.meta.url), 'utf8');
+    const copy = vehicles.slice(vehicles.indexOf('  seatAll('), vehicles.indexOf('  dispose(): void {'));
+    const hands = vehicles.slice(vehicles.indexOf('  private hands(id: string): void {'));
+    check(copy.includes('this.hands(e.player);') && !copy.includes('freeHands') && !hands.slice(0, hands.indexOf('\n  }\n')).includes('dropLimb'), 'a client\'s copy does not drop the arm itself (it hears of it from where the seat was decided)');
+    sim.exitVehicle('p1');
+  }
   // Kill power: a .50 round drops a walker in one.
   check(WEAPONS.m2.damage >= 90 && WEAPONS.m2.mounted === true, 'the .50 is a mounted weapon nobody carries');
   check(!ARMORY_WEAPONS.includes('m2'), 'and no rack hands it out');
