@@ -24,6 +24,26 @@ interface SlotView {
   shake: number;
 }
 
+/** Seconds between two askings for work that is held (see heldWork). */
+export const WORK_BEAT = 0.5;
+
+/**
+ * Nailing or prying goes on while its key is held, but the survivor's own hands break it off: a
+ * shot, a swing or a dressing lets go of the hammer (Simulation.fire and updateWork drop the work),
+ * with the key still down. Nothing took it up again: the prompt counted to NAILING BOARD 1/3, 99%
+ * and stayed there, no board nailed, until the key was let go and pressed again.
+ *
+ * Held work is asked for again: at once when the hands are free after a break, and every WORK_BEAT
+ * seconds besides (asking for work already going on changes nothing), which also takes up work a
+ * server dropped for a reason this browser did not see. `beat` is the time left to the next asking.
+ * Answers the new beat, whether to ask now, and whether the board in hand starts over.
+ */
+export function heldWork(beat: number, dt: number, broken: boolean): { beat: number; ask: boolean; restart: boolean } {
+  if (broken) return { beat: 0, ask: false, restart: true };
+  const left = beat - dt;
+  return left <= 0 ? { beat: WORK_BEAT, ask: true, restart: false } : { beat: left, ask: false, restart: false };
+}
+
 /**
  * Boards nailed across the inside of doors and windows, and the glass of every window of the
  * enterable buildings (one instanced mesh), which goes, frame bars and all, when it is smashed.

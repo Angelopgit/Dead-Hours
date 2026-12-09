@@ -1365,5 +1365,44 @@ check(none === null, 'nothing near: full speed');
     `the Particle quality setting says what else it changes ("${note}")`);
 }
 
+// BOARD held at a window, one shot at what is climbing in, the key still down: the sim lets go of the hammer for a
+// shot, a swing or a dressing, and nothing took the work up again. The prompt counted on to NAILING BOARD 1/3, 99%
+// and stayed there with no board nailed until the key was let go and pressed again (online too).
+{
+  const view = await import('../src/gameplay/BarricadeView') as { heldWork?: (beat: number, dt: number, broken: boolean) => { beat: number; ask: boolean; restart: boolean }; WORK_BEAT?: number };
+  const beatLen = view.WORK_BEAT ?? 0;
+  // The sim's side as it matters here: a break drops the work, asking for it starts it (asking again changes nothing).
+  let working = true, beat = beatLen, asked = 0, t = 0.8;
+  const frame = (broken: boolean) => {
+    if (broken) working = false;
+    const r = view.heldWork?.(beat, 1 / 60, broken);
+    if (!r) return;
+    beat = r.beat;
+    if (r.restart) t = 0;
+    if (r.ask) { asked++; working = true; }
+  };
+  frame(true);
+  const dropped = !working;
+  frame(false);
+  check(!!view.heldWork && dropped && working && t === 0 && asked === 1, 'work held on an opening is taken up again the frame after a shot, from the start of the board');
+  asked = 0;
+  for (let i = 0; i < 30; i++) frame(true);
+  const during = asked;
+  frame(false);
+  check(!!view.heldWork && during === 0 && asked === 1 && working, 'not while the hands are still busy (a swing, a dressing), and at once when they are free');
+  asked = 0;
+  for (let i = 0; i < 180; i++) frame(false);
+  check(beatLen > 0 && beatLen <= 1 && asked >= 3 / beatLen - 1 && asked <= 3 / beatLen + 1, `held with nothing breaking it, it is asked for again every ${beatLen} s (${asked} times in 3 s), not every frame`);
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const sim = readFileSync(new URL('../../shared/src/sim/Simulation.ts', import.meta.url), 'utf8');
+  const breaks = /const busy = p\.arsenal\.action === 'melee' \|\| p\.arsenal\.action === 'bandage';\n\s*if \(!s \|\| busy \|\| !this\.workFor\(p, s, w\.kind\)\) \{\n\s*p\.work = null;/.test(sim)
+    && /const def = a\.def;\n\s*if \(!def\.auto && !pressed\) return 'busy';\n\s*p\.work = null;/.test(sim);
+  check(breaks && /const held = heldWork\(this\.workBeat, dt, shot \|\| hands === 'melee' \|\| hands === 'bandage'\);/.test(game)
+    && /if \(held\.restart\) w\.t = 0;\s*if \(held\.ask\) this\.sendWork\(w\);/.test(game)
+    && /if \(e\.player !== this\.myId\) \{[^}]*\}\s*this\.workShot = true;/.test(game),
+    'the session counts as a break what makes the sim let go: a shot of ours, a swing, a dressing');
+  check(/if \(p\.work && p\.work\.slot === slot && p\.work\.kind === kind\) return true;/.test(sim), 'asking for work that is going on leaves it as it is (the board in hand does not start over)');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

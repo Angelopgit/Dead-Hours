@@ -43,7 +43,7 @@ import { clearGibCache } from '../characters/Gibs';
 import { ZombieView, type CorpseHit } from '../zombies/ZombieView';
 import { RaidView } from './RaidView';
 import { LimbView } from '../zombies/LimbView';
-import { BarricadeView } from './BarricadeView';
+import { BarricadeView, WORK_BEAT, heldWork } from './BarricadeView';
 import { MeleePickups } from './MeleePickups';
 import { SyringeModel, SyringePickups } from './Syringes';
 import { SkateboardView, type BoardPose } from './Skateboards';
@@ -209,6 +209,9 @@ export class GameSession {
   private readonly barricades: BarricadeView;
   /** Boarding up or prying off: which opening, and how far into this board (this survivor's own estimate online). */
   private work: { slot: number; kind: 'board' | 'pry'; t: number } | null = null;
+  /** Seconds until work held on an opening is asked for again, and whether a shot of ours broke it off (see heldWork). */
+  private workBeat = 0;
+  private workShot = false;
   /** Found melee weapons lying around indoors. */
   private readonly pickups: MeleePickups;
   private meleeHinted = false;
@@ -2004,7 +2007,7 @@ export class GameSession {
     const slot = this.workableSlot();
     // An opening in reach is boarded up from here unless something else is what the crosshair is on.
     const own = slot && (!best || (best.kind === 'door' && slot.kind === 'door' && best.door!.body.index === slot.ref)) ? slot : null;
-    if (this.updateWork(own)) return;
+    if (this.updateWork(own, dt)) return;
     const key = (a: Action) => actionLabel(a) || (a === 'barricade' ? 'BOARD' : a === 'jump' ? 'JUMP' : 'USE');
     const plan = vault?.plan ?? null;
     const vaultText = plan ? (plan.smash ? 'SMASH THROUGH THE WINDOW' : plan.land ? 'VAULT THROUGH THE WINDOW' : 'JUMP OUT OF THE WINDOW') : '';
@@ -2945,7 +2948,7 @@ export class GameSession {
    * [barricade] held nails boards up on the opening in reach, [interact] held on a boarded one pries
    * them off, a board after another while the key stays down. Returns true while working.
    */
-  private updateWork(slot: BarricadeSlot | null): boolean {
+  private updateWork(slot: BarricadeSlot | null, dt: number): boolean {
     let want: 'board' | 'pry' | null = null;
     const input = this.input;
     if (slot) {
@@ -2953,12 +2956,23 @@ export class GameSession {
       else if (input.held('interact') && (input.pressed('interact') || this.work?.kind === 'pry') && this.sim.workFor(this.me, slot, 'pry')) want = 'pry';
     }
     const cur = this.work;
+    const shot = this.workShot;
+    this.workShot = false;
     if (!want || !slot) {
       if (cur) this.sendWork(null);
       return false;
     }
-    if (!cur || cur.slot !== slot.index || cur.kind !== want) this.sendWork({ slot: slot.index, kind: want, t: 0 });
+    if (!cur || cur.slot !== slot.index || cur.kind !== want) {
+      this.sendWork({ slot: slot.index, kind: want, t: 0 });
+      this.workBeat = WORK_BEAT;
+    }
     const w = this.work!;
+    // A shot, a swing or a dressing lets go of the hammer while the key stays down: taken up again.
+    const hands = this.me.arsenal.action;
+    const held = heldWork(this.workBeat, dt, shot || hands === 'melee' || hands === 'bandage');
+    this.workBeat = held.beat;
+    if (held.restart) w.t = 0;
+    if (held.ask) this.sendWork(w);
     const total = want === 'board' ? BARRICADE.boardTime : BARRICADE.pryTime;
     const t = this.link ? w.t : (this.me.work?.t ?? w.t);
     const pct = Math.min(99, Math.round((t / total) * 100));
@@ -3149,6 +3163,7 @@ export class GameSession {
           if (this.remotes) this.remoteShot(e);
           break;
         }
+        this.workShot = true;
         // Online the flash, report and kick came the moment the trigger was pulled.
         if (!this.link) this.shotFeedback(e.weapon);
         const gun = WEAPONS[e.weapon].mounted ? this.sim.vehicles.manning(this.myId) : null;
