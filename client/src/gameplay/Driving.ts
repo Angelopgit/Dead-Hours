@@ -3,9 +3,23 @@ import {
   type DriveBody, type DriveInput, type DriveState, type Simulation, type Vec3, type Vehicle,
 } from '@dead-hours/shared';
 import type { Input } from '../core/Input';
+import type { Action } from '../core/Settings';
 import type { Physics } from '../core/Physics';
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** What the hands do: none of it with them on a bike's bars. */
+export const HAND_KEYS: readonly Action[] = ['reload', 'weapon1', 'weapon2', 'weapon3', 'melee', 'grenade', 'molotov', 'heal', 'gunsmith'];
+
+/**
+ * The same at a car's wheel, where a press of these did nothing and no line said why (on a bike
+ * it reads HANDS ON THE BARS). Melee is the horn there, and the trigger of a controller the gas;
+ * with a mouse or a thumb the trigger is one more key that does nothing.
+ */
+export function wheelHandKeys(pad: boolean): Action[] {
+  const keys = HAND_KEYS.filter((k) => k !== 'melee');
+  return pad ? keys : ['fire', ...keys];
+}
 
 /**
  * The car this survivor drives, moved here like their feet are: every fixed step the controls

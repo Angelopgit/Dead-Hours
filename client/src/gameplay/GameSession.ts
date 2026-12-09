@@ -48,7 +48,7 @@ import { MeleePickups } from './MeleePickups';
 import { SyringeModel, SyringePickups } from './Syringes';
 import { SkateboardView, type BoardPose } from './Skateboards';
 import type { VehicleView } from './VehicleView';
-import { Driving } from './Driving';
+import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
 import { HUD, clock } from '../ui/HUD';
@@ -1594,7 +1594,7 @@ export class GameSession {
     if (this.driving) {
       // At the wheel: the pedals, the steering, the handbrake, the horn and the headlights.
       this.driving.read(input);
-      input.consumeWheel();
+      this.handsBusy(input.consumeWheel(), wheelHandKeys(input.device === 'pad'), `HANDS ON THE WHEEL, ${actionLabel('interact') || 'USE'} TO GET OUT`);
       if (input.pressed('chat') && this.chatBox && !this.chatBox.isOpen) {
         this.chatBox.open();
         input.clear();
@@ -1663,6 +1663,13 @@ export class GameSession {
     this.handleInteraction(dt);
   }
 
+  /** A key that needs the hands, pressed while they are on bars or a wheel: one line says so (not for every press). */
+  private handsBusy(wheel: number, keys: readonly Action[], line: string): void {
+    if ((wheel === 0 && !keys.some((k) => this.input.pressed(k))) || this.netNow - this.handsHintAt <= 1.5) return;
+    this.handsHintAt = this.netNow;
+    this.hud.feedLine(line);
+  }
+
   /**
    * In the saddle both hands are on the bars: the trigger rings the bell, and the keys that would
    * want a hand (reload, swap, swing, throw, bandage, the gunsmith) only say so.
@@ -1676,12 +1683,7 @@ export class GameSession {
     this.wantThrow = null;
     this.throws.priming = null;
     if (input.pressed('fire')) this.ringBell();
-    const wheel = input.consumeWheel();
-    const hands: Action[] = ['reload', 'weapon1', 'weapon2', 'weapon3', 'melee', 'grenade', 'molotov', 'heal', 'gunsmith'];
-    if ((wheel !== 0 || hands.some((k) => input.pressed(k))) && this.netNow - this.handsHintAt > 1.5) {
-      this.handsHintAt = this.netNow;
-      this.hud.feedLine(`HANDS ON THE BARS, ${actionLabel('interact') || 'USE'} TO GET OFF`);
-    }
+    this.handsBusy(input.consumeWheel(), HAND_KEYS, `HANDS ON THE BARS, ${actionLabel('interact') || 'USE'} TO GET OFF`);
     if (input.pressed('chat') && this.chatBox && !this.chatBox.isOpen) {
       this.chatBox.open();
       input.clear();

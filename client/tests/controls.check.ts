@@ -1404,5 +1404,24 @@ check(none === null, 'nothing near: full speed');
   check(/if \(p\.work && p\.work\.slot === slot && p\.work\.kind === kind\) return true;/.test(sim), 'asking for work that is going on leaves it as it is (the board in hand does not start over)');
 }
 
+// At a car's wheel HEAL, RELOAD, the weapon keys, a throw and (with a mouse) the trigger did nothing, and nothing
+// said why. On a bike the same presses read HANDS ON THE BARS: the wheel has its line now, from the same list.
+{
+  const drv = await import('../src/gameplay/Driving') as { HAND_KEYS?: readonly string[]; wheelHandKeys?: (pad: boolean) => string[] };
+  const mouse = drv.wheelHandKeys?.(false) ?? [], pad = drv.wheelHandKeys?.(true) ?? [];
+  check(['heal', 'reload', 'weapon1', 'weapon2', 'weapon3', 'grenade', 'molotov', 'gunsmith', 'fire'].every((k) => mouse.includes(k)),
+    'at the wheel a press of heal, reload, a weapon key, a throw, the gunsmith or the trigger is answered');
+  check(pad.includes('heal') && !pad.includes('fire'), 'not the trigger of a controller, which is the gas there');
+  const driving = readFileSync(new URL('../src/gameplay/Driving.ts', import.meta.url), 'utf8');
+  const read = /\n {2}read\(input: Input\): void \{\n([^]*?)\n {2}\}/.exec(driving)?.[1] ?? '';
+  const used = [...read.matchAll(/input\.(?:held|pressed)\('(\w+)'\)/g)].map((m) => m[1]);
+  check(used.length >= 3 && used.every((k) => !mouse.includes(k) && !pad.includes(k)), `nor the keys the wheel has a use for (${used.join(', ')})`);
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  check(/this\.driving\.read\(input\);\n\s*this\.handsBusy\(input\.consumeWheel\(\), wheelHandKeys\(input\.device === 'pad'\), `HANDS ON THE WHEEL, \$\{actionLabel\('interact'\) \|\| 'USE'\} TO GET OUT`\);/.test(game)
+    && /this\.handsBusy\(input\.consumeWheel\(\), HAND_KEYS, `HANDS ON THE BARS, /.test(game)
+    && /private handsBusy\([^)]*\): void \{\n[^\n]*this\.netNow - this\.handsHintAt <= 1\.5\) return;/.test(game),
+    'the driver reads HANDS ON THE WHEEL as the rider reads HANDS ON THE BARS, one line for a burst of presses');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
