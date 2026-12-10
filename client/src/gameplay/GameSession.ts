@@ -58,7 +58,7 @@ import { Inventory } from '../ui/Inventory';
 import { ResultsScreen, TeamResults } from '../ui/ResultsScreen';
 import { WeaponTablePanel } from '../ui/WeaponTablePanel';
 import { lightShown, TouchControls } from '../ui/TouchControls';
-import { AimAssist } from './AimAssist';
+import { AimAssist, aimHelped } from './AimAssist';
 import { GunsmithPanel } from '../ui/GunsmithPanel';
 import { GunsmithStage } from '../weapons/GunsmithStage';
 import { audio, type EngineSound } from '../audio/AudioEngine';
@@ -1575,9 +1575,9 @@ export class GameSession {
       this.openPause();
       return;
     }
-    // Sticks and thumbs get help onto zombies; the mouse never does (nor anyone at a wheel).
+    // Sticks and thumbs get help onto zombies; the mouse never does (nor anyone at a wheel, on a bike's bars or down).
     let friction = 1;
-    if (input.device !== 'mouse' && !this.driving) {
+    if (aimHelped(input.device, !!this.driving || !!p.cycle, this.me.up)) {
       if (input.pressed('aim')) this.assist.aimPressed();
       const moving = input.stickLook || Math.hypot(input.move.x, input.move.y) > 0.2;
       const a = this.assist.update(dt, this.sim, this.cam.aimOrigin, this.cam.aimDir, this.cam.yaw, this.cam.pitch,

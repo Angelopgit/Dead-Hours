@@ -67,6 +67,18 @@ const on = a.update(1 / 60, sim, origin, dirFor(0, chestPitch), 0, chestPitch, t
 check(!!on && on.friction < 0.6, `on target: turning slows (friction ${on?.friction.toFixed(2)})`);
 const none = a.update(1 / 60, { zombies: [] } as unknown as Simulation, origin, dirFor(0, 0), 0, 0, true, false, 'standard');
 check(none === null, 'nothing near: full speed');
+// The help is for hands that can shoot. At a car's wheel it was already off; in a bike's saddle and down on the ground
+// it still ran, and with no gun up and no crosshair the view was drawn onto the nearest of the dead and turned slower.
+{
+  const { aimHelped } = await import('../src/gameplay/AimAssist') as { aimHelped?: (device: string, handsTaken: boolean, up: boolean) => boolean };
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const asked = /if \(([^\n]*)\) \{\n\s*if \(input\.pressed\('aim'\)\) this\.assist\.aimPressed\(\);/.exec(game)?.[1] ?? '';
+  check(!!aimHelped && aimHelped('pad', false, true) && aimHelped('touch', false, true) && !aimHelped('mouse', false, true),
+    'help for a controller and a touch screen with the hands free, never for the mouse');
+  check(!!aimHelped && !aimHelped('pad', true, true) && !aimHelped('touch', true, true) && !aimHelped('pad', false, false)
+    && asked === 'aimHelped(input.device, !!this.driving || !!p.cycle, this.me.up)',
+    `none at a wheel, on a bike's bars or down on the ground (the game asks: ${asked || 'nothing'})`);
+}
 
 // Controller: D-pad up taps the flashlight and, held, switches shoulders. Input needs a page,
 // so it gets just enough of one (and a fake controller) to read the pad.

@@ -13,6 +13,15 @@ const SNAP_TIME = 0.22;
 const STRENGTH: Record<Level, number> = { off: 0, low: 0.55, standard: 1 };
 
 /**
+ * Whether the view gets any help this frame: sticks and thumbs only, and only with hands that can shoot. At a car's
+ * wheel it never did. On a bike's bars and down on the ground it still did: with no gun up and no crosshair on the
+ * screen the view was drawn onto the nearest of the dead and turned slower past them.
+ */
+export function aimHelped(device: 'mouse' | 'pad' | 'touch', handsTaken: boolean, up: boolean): boolean {
+  return device !== 'mouse' && !handsTaken && up;
+}
+
+/**
  * Aim assist for sticks and thumbs, which are far less precise than a mouse. Near the crosshair a
  * zombie slows turning (friction) and, while the player is moving or turning, the view drifts onto
  * its chest (magnetism). It never turns the view on its own when the player is still, never looks
