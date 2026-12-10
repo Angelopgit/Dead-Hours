@@ -51,6 +51,38 @@ export function lightShown(headlights: boolean | null, lamp: boolean): boolean {
   return headlights ?? lamp;
 }
 
+/** Where the hands are when they are not free: a car's wheel, a passenger seat, a bike's bars (null: on foot). */
+export type TouchSeat = 'driver' | 'passenger' | 'rider' | null;
+
+/**
+ * What a button reads where it does another job (null: its own label). At the wheel JUMP is the handbrake and MELEE
+ * the horn, in any seat of a car BOARD changes seat, and on a bike the trigger rings the bell: there the button still
+ * read FIRE.
+ */
+export function seatLabel(action: string, seat: TouchSeat): string | null {
+  if (seat === 'rider') return action === 'fire' ? 'BELL' : null;
+  if (!seat) return null;
+  if (action === 'barricade') return 'SEAT';
+  if (seat !== 'driver') return null;
+  return action === 'jump' ? 'BRAKE' : action === 'melee' ? 'HORN' : null;
+}
+
+/** With the hands on a wheel or on bars the gun buttons have nothing to do; nobody crouches in a seat or a saddle. */
+const HANDS_AWAY = ['aim', 'reload', 'swap', 'heal', 'crouch'];
+const AWAY: Record<Exclude<TouchSeat, null>, readonly string[]> = {
+  driver: ['fire', ...HANDS_AWAY],
+  passenger: ['jump', 'crouch', 'melee'],
+  rider: ['melee', ...HANDS_AWAY],
+};
+
+/**
+ * Whether a button is taken off the screen there. The driver's gun buttons always were. A bike's rider kept them all:
+ * AIM lit up under a tap with nothing aimed, and RELOAD, SWAP, HEAL, MELEE and CROUCH did nothing in the saddle.
+ */
+export function seatHides(action: string, seat: TouchSeat): boolean {
+  return !!seat && AWAY[seat].includes(action);
+}
+
 export class TouchControls {
   readonly el: HTMLElement;
   private readonly base = h('div', { class: 'tc-stick' }, h('div', { class: 'tc-knob' }));
@@ -65,8 +97,8 @@ export class TouchControls {
   private readonly abort = new AbortController();
   private shown = false;
   private readonly unsub: () => void;
-  /** In a vehicle: at the wheel (JUMP is the handbrake, MELEE the horn) or a passenger. */
-  private seat: 'driver' | 'passenger' | null = null;
+  /** In a vehicle (at the wheel JUMP is the handbrake, MELEE the horn) or on a bike's saddle. */
+  private seat: TouchSeat = null;
   /** The button size in use (see applyScale). */
   private scale = 1;
 
@@ -236,8 +268,8 @@ export class TouchControls {
     if (!on) this.reset();
   }
 
-  /** Relabels the buttons for a seat in a vehicle (null: back on foot). */
-  setSeat(seat: 'driver' | 'passenger' | null): void {
+  /** Relabels the buttons for a seat in a vehicle or a bike's saddle, and takes away those with no use there (null: back on foot). */
+  setSeat(seat: TouchSeat): void {
     if (seat === this.seat) return;
     // Aim latched on foot is let go (the stick stays under the thumb).
     for (const a of this.latched) {
@@ -246,21 +278,17 @@ export class TouchControls {
     }
     this.latched.clear();
     this.seat = seat;
-    this.el.classList.toggle('seated', !!seat);
-    this.el.classList.toggle('driving', seat === 'driver');
-    this.el.classList.toggle('passenger', seat === 'passenger');
-    const label = (action: string, text: string) => {
-      const b = this.buttons.get(action);
-      if (b) {
-        b.textContent = text;
-        b.setAttribute('aria-label', text);
-      }
-    };
-    const def = (action: string) => BUTTONS.find((d) => d.action === action)!.label;
-    label('jump', seat === 'driver' ? 'BRAKE' : def('jump'));
-    label('melee', seat === 'driver' ? 'HORN' : def('melee'));
-    this.buttons.get('melee')?.classList.toggle('horn', seat === 'driver');
-    label('barricade', seat ? 'SEAT' : def('barricade'));
+    this.el.classList.toggle('seated', seat === 'driver' || seat === 'passenger');
+    for (const def of BUTTONS) {
+      const b = this.buttons.get(def.action);
+      if (!b) continue;
+      b.classList.toggle('away', seatHides(def.action, seat));
+      // (CROUCH and USE write their own words: setStance, setUse.)
+      if (def.action === 'crouch' || def.action === 'interact') continue;
+      const text = seatLabel(def.action, seat) ?? def.label;
+      if (b.textContent !== text) b.textContent = text;
+      b.setAttribute('aria-label', text);
+    }
   }
 
   /**

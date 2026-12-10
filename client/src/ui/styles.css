@@ -927,11 +927,8 @@ body.pad-nav .pad-hints.show { display: flex; }
 .tc-btn.use { --s: 60px; right: calc(178px * var(--tc-scale) + env(safe-area-inset-right)); bottom: calc(168px * var(--tc-scale) + var(--tc-lift)); opacity: 0.45; padding: 4px; }
 .tc-btn.board { --s: 52px; right: calc(252px * var(--tc-scale) + env(safe-area-inset-right)); bottom: calc(172px * var(--tc-scale) + var(--tc-lift)); opacity: 0.45; }
 .tc-btn.use.ready, .tc-btn.board.ready { opacity: 1; border-color: var(--accent); color: #fff; background: rgba(212,154,90,0.22); }
-/* In a vehicle: the wheel takes the driver's hands (no gun buttons); nobody crouches or jumps in a seat. */
-.touch-controls.seated .tc-btn.crouch, .touch-controls.seated .tc-btn.melee:not(.horn) { display: none; }
-.touch-controls.driving .tc-btn.fire, .touch-controls.driving .tc-btn.aim, .touch-controls.driving .tc-btn.reload,
-.touch-controls.driving .tc-btn.swap, .touch-controls.driving .tc-btn.heal { display: none; }
-.touch-controls.passenger .tc-btn.jump { display: none; }
+/* A wheel or a bike's bars take the hands (no gun buttons); nobody crouches or jumps in a seat (seatHides). */
+.tc-btn.away { display: none; }
 .touch-controls.seated .tc-btn.board { opacity: 1; }
 .tc-btn.heal { --s: 44px; right: calc(28px + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }
 .tc-btn.bag { --s: 44px; right: calc(84px * var(--tc-scale) + env(safe-area-inset-right)); top: calc(12px + env(safe-area-inset-top)); }

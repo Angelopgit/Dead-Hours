@@ -2358,7 +2358,6 @@ export class GameSession {
       p.sitIn(v.id, seat, seat === 0, seatDrop(v.def, seat), stand);
       this.cam.seat = seat === 0 ? 'driver' : stand ? null : 'passenger';
       this.cam.seeThrough = this.assist.seeThrough = v.body;
-      this.touch.setSeat(seat === 0 ? 'driver' : 'passenger');
       this.throws.priming = null;
       this.driving = seat === 0 ? new Driving(this.physics, this.sim, v) : null;
       this.driveT = 0;
@@ -2371,7 +2370,6 @@ export class GameSession {
     p.leaveSeat(this.exitSpot.take(this.me.motion.pos));
     this.cam.seat = null;
     this.cam.seeThrough = this.assist.seeThrough = null;
-    this.touch.setSeat(null);
     this.driving = null;
   }
 
@@ -2693,7 +2691,7 @@ export class GameSession {
     if (seat === 'rider' && !this.bikeHinted) {
       this.bikeHinted = true;
       this.hud.notify('BICYCLE', d === 'touch'
-        ? 'STICK UP PEDALS, DOWN BRAKES, SIDEWAYS STEERS, JUMP HOPS, FIRE RINGS THE BELL, USE GETS OFF'
+        ? 'STICK UP PEDALS, DOWN BRAKES, SIDEWAYS STEERS, JUMP HOPS, BELL, USE GETS OFF'
         : d === 'pad'
           ? `${this.moveStick()} PEDAL, BRAKE, STEER, ${k('jump', 'A')} HOP, ${k('sprint', 'L3')} STAND ON THE PEDALS, ${k('fire', 'RT')} BELL, ${k('interact', 'RB')} GET OFF`
           : `${k('forward', 'W')} PEDAL, ${k('back', 'S')} BRAKE, ${k('left', 'A')}/${k('right', 'D')} STEER, ${k('jump', 'SPACE')} HOP, ${k('sprint', 'SHIFT')} STAND ON THE PEDALS, ${k('fire', 'FIRE')} BELL, ${k('interact', 'E')} GET OFF`,
@@ -4172,6 +4170,8 @@ export class GameSession {
     this.updateDownPanel();
     hud.setCrosshairVisible(this.phase === 'playing' && this.input.engaged && me.up && !p.sprinting && !p.cycle && a.action !== 'bandage' && a.action !== 'inject' && (this.cam.ads < 0.4 || WEAPONS[a.weapon.id].hold === 'akimbo') && !p.seated?.driver);
     hud.setStance(me.downed ? 'DOWN' : this.reviveTarget ? 'REVIVING' : a.action === 'bandage' ? 'BANDAGING' : a.action === 'inject' ? 'INJECTING' : this.throws.priming ? this.readyLine(this.throws.priming) : p.dive ? 'DIVING' : p.prone ? 'PRONE' : p.crouching ? 'CROUCHED' : p.sprinting ? 'SPRINTING' : '');
+    // The buttons follow where the hands are: a car's seat, or the saddle (which is got on and thrown off in many places).
+    this.touch.setSeat(p.cycle ? 'rider' : p.seated ? (p.seated.driver ? 'driver' : 'passenger') : null);
     this.touch.setStance(p.stance);
     this.touch.sync();
     this.touch.setAim(p.aiming);

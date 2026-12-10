@@ -1423,5 +1423,57 @@ check(none === null, 'nothing near: full speed');
     'the driver reads HANDS ON THE WHEEL as the rider reads HANDS ON THE BARS, one line for a burst of presses');
 }
 
+// A phone's buttons were fitted to a car's wheel (no gun buttons, JUMP reads BRAKE, MELEE reads HORN) and not to a
+// bike's bars: the bell's button read FIRE, AIM lit up under a tap with nothing aimed, and RELOAD, SWAP, HEAL, MELEE
+// and CROUCH stayed on the screen with nothing to do in the saddle but raise HANDS ON THE BARS.
+{
+  type Seat = 'driver' | 'passenger' | 'rider' | null;
+  const tcm = await import('../src/ui/TouchControls') as unknown as {
+    TouchControls: { prototype: { setSeat: (seat: Seat) => void } };
+    seatLabel?: (action: string, seat: Seat) => string | null; seatHides?: (action: string, seat: Seat) => boolean;
+  };
+  const { HAND_KEYS } = await import('../src/gameplay/Driving') as { HAND_KEYS: readonly string[] };
+  const src = readFileSync(new URL('../src/ui/TouchControls.ts', import.meta.url), 'utf8');
+  const defs = [...src.matchAll(/\{ action: '(\w+)', label: '([^']+)', cls/g)].map((m) => ({ action: m[1], label: m[2] }));
+  const shown = (seat: Seat) => defs.filter((d) => !(tcm.seatHides?.(d.action, seat) ?? false)).map((d) => d.action);
+  const reads = (seat: Seat) => defs.map((d) => tcm.seatLabel?.(d.action, seat) ?? d.label).join(' ');
+  const rider = shown('rider');
+  check(defs.length >= 13 && !!tcm.seatHides && rider.every((k) => !HAND_KEYS.includes(k) && !['aim', 'swap', 'crouch'].includes(k)),
+    `touch: in the saddle no button is left that the bars leave nothing to do with (${rider.join(', ')})`);
+  check(['fire', 'jump', 'interact', 'inventory', 'flashlight', 'pause'].every((k) => rider.includes(k)) && tcm.seatLabel?.('fire', 'rider') === 'BELL'
+    && tcm.seatLabel?.('jump', 'rider') === null, 'touch: the rider keeps the hop, the light, the bag and the way off, and the trigger reads BELL');
+  check(shown(null).length === defs.length && reads(null) === defs.map((d) => d.label).join(' ')
+    && shown('driver').join(' ') === defs.map((d) => d.action).filter((k) => !['fire', 'aim', 'reload', 'swap', 'heal', 'crouch'].includes(k)).join(' ')
+    && shown('passenger').join(' ') === defs.map((d) => d.action).filter((k) => !['jump', 'crouch', 'melee'].includes(k)).join(' ')
+    && /BRAKE/.test(reads('driver')) && /HORN/.test(reads('driver')) && /SEAT/.test(reads('driver')) && !/BOARD|JUMP|MELEE/.test(reads('driver'))
+    && /SEAT/.test(reads('passenger')) && !/BRAKE|HORN|BELL/.test(reads('passenger')),
+    'touch: on foot, at the wheel and in a passenger seat the buttons are what they were');
+  // The control itself: getting on with AIM latched lets go of it, takes the gun buttons away and brings them back.
+  const { Input: In } = await import('../src/core/Input');
+  const noop = (): void => {};
+  const held = new In({ requestPointerLock: noop } as unknown as HTMLElement);
+  held.enabled = true;
+  held.uiNav = false;
+  const btn = (text: string) => {
+    const cls = new Set<string>();
+    return { cls, textContent: text, classList: { toggle: (c: string, v: boolean) => { if (v) cls.add(c); else cls.delete(c); }, remove: (c: string) => cls.delete(c) }, setAttribute: noop };
+  };
+  const buttons = new Map(defs.map((d) => [d.action, btn(d.label)]));
+  buttons.get('aim')!.cls.add('on');
+  const touch = { seat: null as Seat, input: held, latched: new Set(['aim']), buttons, el: { classList: { toggle: noop } } };
+  held.virtual('Touch', 'aim', true);
+  const seat = (to: Seat) => { try { tcm.TouchControls.prototype.setSeat.call(touch, to); } catch { /* the old one */ } };
+  seat('rider');
+  const away = [...buttons].filter(([, b]) => b.cls.has('away')).map(([k]) => k).join(' ');
+  const on = `${buttons.get('fire')!.textContent}, ${held.held('aim') || buttons.get('aim')!.cls.has('on') ? 'aim held' : 'aim let go'}, away: ${away}`;
+  seat(null);
+  const off = `${buttons.get('fire')!.textContent}, away: ${[...buttons].filter(([, b]) => b.cls.has('away')).length}`;
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  check(on === 'BELL, aim let go, away: aim reload crouch melee swap heal' && off === 'FIRE, away: 0'
+    && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setSeat\(p\.cycle \? 'rider' : p\.seated \? \(p\.seated\.driver \? 'driver' : 'passenger'\) : null\);/.test(game)
+    && /\n\.tc-btn\.away \{ display: none; \}/.test(readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8')),
+    `touch: the buttons follow the saddle every frame (on a bike: ${on}; off it: ${off})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
