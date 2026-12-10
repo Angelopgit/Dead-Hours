@@ -1599,11 +1599,7 @@ export class GameSession {
         this.chatBox.open();
         input.clear();
       }
-      if (input.held('inventory')) {
-        this.inventory.show(this.ui, this.me, this.timerText());
-        this.firstNight.mark('gear');
-      }
-      else this.inventory.hide();
+      this.bagInput();
       this.handleInteraction(dt);
       return;
     }
@@ -1657,10 +1653,20 @@ export class GameSession {
       else this.wantHeal = true;
     }
 
-    if (input.held('inventory')) this.inventory.show(this.ui, this.me, this.timerText());
-    else this.inventory.hide();
+    this.bagInput();
 
     this.handleInteraction(dt);
+  }
+
+  /**
+   * The bag is on the screen while its key is held, on foot, in a seat and in the saddle alike. Looking into it is the
+   * first night's third thing to try, and that was only ticked off at a car's wheel: on foot the row stayed open.
+   */
+  private bagInput(): void {
+    if (this.input.held('inventory')) {
+      this.inventory.show(this.ui, this.me, this.timerText());
+      this.firstNight.mark('gear');
+    } else this.inventory.hide();
   }
 
   /** A key that needs the hands, pressed while they are on bars or a wheel: one line says so (not for every press). */
@@ -1688,8 +1694,7 @@ export class GameSession {
       this.chatBox.open();
       input.clear();
     }
-    if (input.held('inventory')) this.inventory.show(this.ui, this.me, this.timerText());
-    else this.inventory.hide();
+    this.bagInput();
     this.handleInteraction(dt);
   }
 

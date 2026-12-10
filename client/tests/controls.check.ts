@@ -1487,5 +1487,30 @@ check(none === null, 'nothing near: full speed');
     `touch: the buttons follow the saddle every frame (on a bike: ${on}; off it: ${off})`);
 }
 
+// The first night's card lists three things to try before the dead come; the third is "Hold Tab to check your gear".
+// The bag is shown from three places (on foot, in a car, in a bike's saddle) and only the car's ticked the row off:
+// on foot, where a first night is spent, the row stayed open however long the bag was held.
+{
+  const store = new Map<string, string>();
+  const g = globalThis as { localStorage?: unknown };
+  const had = g.localStorage;
+  g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+  const { FirstNight } = await import('../src/gameplay/FirstNight');
+  const first = new FirstNight(true);
+  const ticks = () => first.rows((a) => a).map((r) => (r.done ? 'x' : '-')).join('');
+  const before = ticks();
+  first.mark('gear');
+  const gear = ticks();
+  first.mark('board');
+  first.mark('stock');
+  const seen = first.active && before === '---' && gear === '--x' && ticks() === 'xxx' && !new FirstNight(true).active;
+  g.localStorage = had;
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const shows = [...game.matchAll(/this\.inventory\.show\([^\n]*\n([^\n]*)/g)].map((m) => m[1].trim());
+  const asks = game.match(/\n\s*this\.bagInput\(\);/g)?.length ?? 0;
+  check(seen && shows.length >= 1 && shows.every((next) => next === "this.firstNight.mark('gear');") && asks === 3,
+    `first night: looking into the bag ticks "check your gear" wherever the bag is opened (shown in ${shows.length} place${shows.length === 1 ? '' : 's'}, ${shows.filter((n) => n !== "this.firstNight.mark('gear');").length} without the tick; asked from ${asks})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
