@@ -1512,5 +1512,18 @@ check(none === null, 'nothing near: full speed');
     `first night: looking into the bag ticks "check your gear" wherever the bag is opened (shown in ${shows.length} place${shows.length === 1 ? '' : 's'}, ${shows.filter((n) => n !== "this.firstNight.mark('gear');").length} without the tick; asked from ${asks})`);
 }
 
+// A trigger held while sitting down at a car's wheel stayed held for the whole drive: the driver's branch of the input
+// code returns before the trigger is read, and unlike the saddle's it never let go of what was asked on foot. Online
+// the player's own screen went on firing (7 shots in the 8 s after the trigger was let go, in a headless night).
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const off = /\n {2}private handsOff\(\): void \{\n([^]*?)\n {2}\}/.exec(game)?.[1] ?? '';
+  const lets = ['this.fireHeld = false;', 'this.fireBuffer = 0;', 'this.wantReload = this.wantMelee = this.wantHeal = false;', 'this.wantSlot = null;', 'this.wantThrow = null;'].filter((l) => !off.includes(l));
+  const wheel = /if \(this\.driving\) \{\n[^\n]*\n\s*this\.handsOff\(\);\n\s*this\.driving\.read\(input\);/.test(game);
+  const saddle = /private saddleInput\(dt: number\): void \{\n[^\n]*\n\s*this\.handsOff\(\);/.test(game);
+  check(!!off && !lets.length && wheel && saddle,
+    `at a wheel, as in the saddle, the trigger and the keys held on foot are let go every frame (${!off ? 'no one place lets go' : lets.length ? `kept: ${lets.join(' ')}` : `wheel ${wheel ? 'lets go' : 'keeps them'}, saddle ${saddle ? 'lets go' : 'keeps them'}`})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

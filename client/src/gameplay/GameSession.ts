@@ -1593,6 +1593,7 @@ export class GameSession {
     if (a.action === 'bandage' || a.action === 'inject') p.blockSprint(0.1);
     if (this.driving) {
       // At the wheel: the pedals, the steering, the handbrake, the horn and the headlights.
+      this.handsOff();
       this.driving.read(input);
       this.handsBusy(input.consumeWheel(), wheelHandKeys(input.device === 'pad'), `HANDS ON THE WHEEL, ${actionLabel('interact') || 'USE'} TO GET OUT`);
       if (input.pressed('chat') && this.chatBox && !this.chatBox.isOpen) {
@@ -1677,17 +1678,26 @@ export class GameSession {
   }
 
   /**
-   * In the saddle both hands are on the bars: the trigger rings the bell, and the keys that would
-   * want a hand (reload, swap, swing, throw, bandage, the gunsmith) only say so.
+   * Hands on a wheel or on bars: nothing asked of them on foot carries over. The saddle always let go; the wheel did
+   * not, and never read the trigger again, so one held while sitting down stayed held for the whole drive. Online this
+   * player's own screen went on firing the gun (flash, report, kick, rounds counting down) with the trigger let go.
    */
-  private saddleInput(dt: number): void {
-    const input = this.input;
+  private handsOff(): void {
     this.fireHeld = false;
     this.fireBuffer = 0;
     this.wantReload = this.wantMelee = this.wantHeal = false;
     this.wantSlot = null;
     this.wantThrow = null;
     this.throws.priming = null;
+  }
+
+  /**
+   * In the saddle both hands are on the bars: the trigger rings the bell, and the keys that would
+   * want a hand (reload, swap, swing, throw, bandage, the gunsmith) only say so.
+   */
+  private saddleInput(dt: number): void {
+    const input = this.input;
+    this.handsOff();
     if (input.pressed('fire')) this.ringBell();
     this.handsBusy(input.consumeWheel(), HAND_KEYS, `HANDS ON THE BARS, ${actionLabel('interact') || 'USE'} TO GET OFF`);
     if (input.pressed('chat') && this.chatBox && !this.chatBox.isOpen) {
