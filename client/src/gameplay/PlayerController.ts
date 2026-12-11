@@ -456,6 +456,9 @@ export class PlayerController {
     this.aimToggled = false;
     this.bailed = false;
     this.facing = heading;
+    // Up out of a crouch for good, as into a car's seat: a crouch toggled on (controller, touch screen) was kept
+    // through the ride, and the survivor dropped back into it on getting off with nothing pressed.
+    this.crouchLatch = this.pendingUncrouch = false;
     if (this.crouching) this.setCrouch(false);
     if (this.grounded) {
       this.intent.y = BICYCLE.mountHop;

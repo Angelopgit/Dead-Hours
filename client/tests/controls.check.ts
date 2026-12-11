@@ -1525,5 +1525,16 @@ check(none === null, 'nothing near: full speed');
     `at a wheel, as in the saddle, the trigger and the keys held on foot are let go every frame (${!off ? 'no one place lets go' : lets.length ? `kept: ${lets.join(' ')}` : `wheel ${wheel ? 'lets go' : 'keeps them'}, saddle ${saddle ? 'lets go' : 'keeps them'}`})`);
 }
 
+// On a controller or a touch screen crouch is a toggle. Getting into a car switches it off; getting on a bike only
+// stood the survivor up for the ride, and getting off they dropped back into the crouch with nothing pressed.
+{
+  const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
+  const body = (name: string) => new RegExp(`\\n {2}${name}\\([^)]*\\): void \\{\\n([^]*?)\\n {2}\\}`).exec(pc)?.[1] ?? '';
+  const off = 'this.crouchLatch = this.pendingUncrouch = false;';
+  const car = body('sitIn'), bike = body('mountBike');
+  check(car.includes(off) && bike.includes(off) && bike.indexOf(off) < bike.indexOf('this.setCrouch(false)') && bike.includes('this.setCrouch(false)'),
+    `a toggled crouch ends in the saddle as it does in a car's seat (car ${car.includes(off) ? 'lets it go' : 'keeps it'}, bike ${bike.includes(off) ? 'lets it go' : 'keeps it'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
