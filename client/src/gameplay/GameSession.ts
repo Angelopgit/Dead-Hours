@@ -1638,7 +1638,9 @@ export class GameSession {
     if (input.pressed('reload')) this.wantReload = true;
     if (input.pressed('weapon1')) this.wantSlot = 'primary';
     if (input.pressed('weapon2')) this.wantSlot = 'secondary';
-    if (input.pressed('weapon3')) this.wantSlot = 'melee';
+    // (No room to hold a blade out in a seat either: the sim refuses, and online this survivor's own screen drew it
+    // and asked the server before the answer put the gun back.)
+    if (input.pressed('weapon3') && !p.seated) this.wantSlot = 'melee';
     const wheel = input.consumeWheel();
     if (wheel !== 0) {
       // Primary → secondary → melee weapon in hand → primary (the other way scrolling up); in a

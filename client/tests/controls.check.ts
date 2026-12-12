@@ -1576,5 +1576,18 @@ check(none === null, 'nothing near: full speed');
     'chat: opened from the menu, the box takes its line from the device in use');
 }
 
+// In a car's seat there is no room to swing: the sim refuses the melee weapon held out there, the wheel scroll skips
+// it and the melee and throw keys wait. The melee weapon key alone still asked, so online a passenger's own screen
+// drew the blade and sent the switch (1 draw, 1 switch sent from a passenger seat, in a headless night).
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const sim = readFileSync(new URL('../../shared/src/sim/Simulation.ts', import.meta.url), 'utf8');
+  const refuses = /if \(slot === 'melee'\) \{\n(?:\s*\/\/[^\n]*\n)*\s*if \(p\.arsenal\.limb \|\| this\.vehicles\.seatOf\(id\)\) return false;/.test(sim);
+  const asks = game.split('\n').filter((l) => /this\.wantSlot = 'melee';/.test(l));
+  const scroll = /const n = p\.seated \? 2 : 3;/.test(game);
+  check(refuses && scroll && asks.length === 1 && /input\.pressed\('weapon3'\) && !p\.seated/.test(asks[0]),
+    `in a seat the melee weapon key does not ask for the blade (the sim ${refuses ? 'refuses it there' : 'allows it there'}, the key ${asks.length === 1 && /!p\.seated/.test(asks[0]) ? 'waits' : 'still asks'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
