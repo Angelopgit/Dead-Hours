@@ -1536,5 +1536,17 @@ check(none === null, 'nothing near: full speed');
     `a toggled crouch ends in the saddle as it does in a car's seat (car ${car.includes(off) ? 'lets it go' : 'keeps it'}, bike ${bike.includes(off) ? 'lets it go' : 'keeps it'})`);
 }
 
+// Online, the chat box opened before anyone had said anything showed its empty log as a framed strip over the input.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const chat = readFileSync(new URL('../src/ui/ChatBox.ts', import.meta.url), 'utf8');
+  const open = /\n\.chat-game\.open \.chat-log \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const empty = /\n\.chat-game\.open \.chat-log:empty \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  check(/background: rgba/.test(open) && /border-color: var\(--line\)/.test(open)
+    && /background: transparent/.test(empty) && /border-color: transparent/.test(empty) && !/display/.test(empty)
+    && /this\.log = h\('div', \{ class: 'chat-log', role: 'log', 'aria-live': 'polite' \}\);/.test(chat),
+    `chat: the open log has no frame while it is empty, and stays on the page for screen readers (${empty.trim() || 'no rule'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
