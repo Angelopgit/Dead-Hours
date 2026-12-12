@@ -915,6 +915,7 @@ export class GameSession {
     this.reviveTarget = mate.id;
     this.reviveAskedAt = this.netNow;
     this.player.clearInput();
+    this.handsOnMate();
     if (this.link) this.act({ a: 'revive', target: mate.id });
     else this.sim.revive(this.myId, mate.id);
   }
@@ -924,6 +925,17 @@ export class GameSession {
     this.reviveTarget = null;
     if (this.link) this.link.act({ a: 'revive', target: null });
     else this.sim.revive(this.myId, null);
+  }
+
+  /**
+   * Both hands are on the teammate: the trigger, a reload, a swing and a bandage wait until they are up (the sim
+   * refuses all four from a reviver). Only the trigger was let go here, so online this survivor's own screen swung
+   * the blade, began the reload or the bandage, and sent each to a server that did none of them.
+   */
+  private handsOnMate(): void {
+    this.fireHeld = false;
+    this.fireBuffer = 0;
+    this.wantReload = this.wantMelee = this.wantHeal = false;
   }
 
   /** Holding interact on a downed teammate: stay put and keep holding until they are up. */
@@ -939,8 +951,7 @@ export class GameSession {
       return false;
     }
     this.player.clearInput();
-    this.fireHeld = false;
-    this.fireBuffer = 0;
+    this.handsOnMate();
     const k = mate.reviver === this.myId ? Math.min(1, mate.revive / DOWNED.reviveTime) : 0;
     this.hud.setPrompt('interact', `REVIVING ${mate.name.toUpperCase()}, ${Math.round(k * 100)}%`);
     return true;

@@ -1548,5 +1548,20 @@ check(none === null, 'nothing near: full speed');
     `chat: the open log has no frame while it is empty, and stays on the page for screen readers (${empty.trim() || 'no rule'})`);
 }
 
+// Reviving a teammate takes both hands: the sim refuses the trigger, a reload, a swing and a bandage from a reviver.
+// The input code only let go of the trigger, so online the reviver's own screen swung the blade and sent the reload
+// and the bandage to a server that did none of them (1 swing shown, 3 actions sent, in a headless night).
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const sim = readFileSync(new URL('../../shared/src/sim/Simulation.ts', import.meta.url), 'utf8');
+  const body = (src: string, name: string) => new RegExp(`\\n {2}(?:private )?${name}\\([^)]*\\): [^{]*\\{\\n([^]*?)\\n {2}\\}`).exec(src)?.[1] ?? '';
+  const refused = ['fire', 'reload', 'melee', 'bandage'].filter((n) => !/this\.revivingOf\(id\)/.test(body(sim, n)));
+  const hands = body(game, 'handsOnMate');
+  const kept = ['this.fireHeld = false;', 'this.fireBuffer = 0;', 'this.wantReload = this.wantMelee = this.wantHeal = false;'].filter((l) => !hands.includes(l));
+  const start = body(game, 'startReviving').includes('this.handsOnMate();'), keep = /this\.player\.clearInput\(\);\n\s*this\.handsOnMate\(\);/.test(body(game, 'keepReviving'));
+  check(!refused.length && !!hands && !kept.length && start && keep,
+    `reviving: what the sim refuses from a reviver is not asked for on their own screen (${refused.length ? `the sim allows ${refused.join(', ')}` : !hands ? 'no one place lets go' : kept.length ? `kept: ${kept.join(' ')}` : `on starting ${start ? 'let go' : 'kept'}, while holding ${keep ? 'let go' : 'kept'}`})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
