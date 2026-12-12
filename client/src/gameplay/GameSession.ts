@@ -513,8 +513,8 @@ export class GameSession {
     this.hud.el.style.opacity = '0';
     ui.append(this.hud.el);
     this.pause = new PauseMenu(input, () => this.resume(), () => this.quit(), !!online, online?.link ?? null,
-      // A controller has no chat key: the menu opens the chat, with the on-screen keyboard.
-      online ? () => { this.resume(); this.chatBox?.open(this.input.device === 'pad'); } : undefined);
+      // A controller and a phone have no chat key: the menu opens the chat (a controller's with the on-screen keyboard).
+      online ? () => { this.resume(); this.chatBox?.open(this.input.device); } : undefined);
     if (online) {
       this.chatBox = new ChatBox(online.link, 'game', () => this.input.clear());
       this.voxList = h('div', { class: 'vox-list' });

@@ -1563,5 +1563,18 @@ check(none === null, 'nothing near: full speed');
     `reviving: what the sim refuses from a reviver is not asked for on their own screen (${refused.length ? `the sim allows ${refused.join(', ')}` : !hands ? 'no one place lets go' : kept.length ? `kept: ${kept.join(' ')}` : `on starting ${start ? 'let go' : 'kept'}, while holding ${keep ? 'let go' : 'kept'}`})`);
 }
 
+// The in-game chat box's faint line named the keys (Enter sends, Esc closes) for everyone. A phone has no Esc and its
+// chat column is narrow, so the line was cut off at "Enter se"; a controller types on the on-screen keyboard.
+{
+  const { chatHint } = await import('../src/ui/ChatBox');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const box = readFileSync(new URL('../src/ui/ChatBox.ts', import.meta.url), 'utf8');
+  const keys = chatHint('game', 'mouse'), phone = chatHint('game', 'touch'), pad = chatHint('game', 'pad');
+  check(/Enter sends, Esc closes/.test(keys) && phone === 'Say something…' && pad === phone && chatHint('lobby', 'mouse') === phone,
+    `chat: only a keyboard is told its keys (keyboard "${keys}", phone "${phone}", controller "${pad}")`);
+  check(/this\.chatBox\?\.open\(this\.input\.device\)/.test(game) && /this\.input\.placeholder = chatHint\(this\.mode, device\);/.test(box),
+    'chat: opened from the menu, the box takes its line from the device in use');
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

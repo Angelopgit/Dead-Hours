@@ -17,6 +17,14 @@ const SHOW_FOR = 10;
 const MAX_LINES = 60;
 
 /**
+ * The faint line in the empty box. In play it names the keys, for someone typing on a keyboard: a phone has no Esc
+ * and its chat column is narrow (the line was cut off at "Enter se"), and a controller types on the on-screen keys.
+ */
+export function chatHint(mode: 'lobby' | 'game', device: 'mouse' | 'pad' | 'touch'): string {
+  return mode === 'game' && device === 'mouse' ? 'Say something… (Enter sends, Esc closes)' : 'Say something…';
+}
+
+/**
  * The room's text chat. In the lobby it is a panel with its own input; in play the recent lines
  * show over the game and fade, and the chat key opens the input. Every line is put on the page as
  * text (never parsed as HTML).
@@ -36,7 +44,7 @@ export class ChatBox {
     this.log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' });
     this.input = h('input', {
       class: 'chat-input', type: 'text', maxlength: CHAT.maxLength, spellcheck: 'true', autocomplete: 'off',
-      placeholder: mode === 'lobby' ? 'Say something…' : 'Say something… (Enter sends, Esc closes)', 'aria-label': 'Chat message',
+      placeholder: chatHint(mode, 'mouse'), 'aria-label': 'Chat message',
     }) as HTMLInputElement;
     this.input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -120,12 +128,13 @@ export class ChatBox {
     return this.opened;
   }
 
-  /** In play: show the input and type (`pad`: with the controller's on-screen keyboard, which sends with DONE). */
-  open(pad = false): void {
+  /** In play: show the input and type (on a controller with the on-screen keyboard, which sends with DONE). */
+  open(device: 'mouse' | 'pad' | 'touch' = 'mouse'): void {
     this.opened = true;
+    this.input.placeholder = chatHint(this.mode, device);
     this.fade();
     this.input.focus();
-    if (pad) PadKeyboard.open(this.input, (sent) => { if (!sent) this.close(); });
+    if (device === 'pad') PadKeyboard.open(this.input, (sent) => { if (!sent) this.close(); });
   }
 
   close(): void {
