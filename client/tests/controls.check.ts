@@ -1460,6 +1460,12 @@ check(none === null, 'nothing near: full speed');
     && /BRAKE/.test(reads('driver')) && /HORN/.test(reads('driver')) && /SEAT/.test(reads('driver')) && !/BOARD|JUMP|MELEE/.test(reads('driver'))
     && /SEAT/.test(reads('passenger')) && !/BRAKE|HORN|BELL/.test(reads('passenger')),
     'touch: on foot, at the wheel and in a passenger seat the buttons are what they were');
+  // On the pegs behind a rider the hands are free and every button works but JUMP (the feet stay on the pegs): it
+  // stayed on the screen and did nothing (rose 0.000 m, in a headless night on a phone).
+  const sessionSrc = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const pegs = (tcm.seatHides ? defs.filter((d) => tcm.seatHides!(d.action, 'pegs' as Seat)) : defs).map((d) => d.action);
+  check(pegs.join(' ') === 'jump' && reads('pegs' as Seat) === reads(null) && /this\.touch\.setSeat\(p\.cycle \? 'rider' : p\.pillion \? 'pegs' : /.test(sessionSrc),
+    `touch: on a bike's pegs only JUMP is taken off the screen, and nothing is renamed (taken off: ${pegs.join(', ') || 'nothing'})`);
   // The control itself: getting on with AIM latched lets go of it, takes the gun buttons away and brings them back.
   const { Input: In } = await import('../src/core/Input');
   const noop = (): void => {};
@@ -1482,7 +1488,7 @@ check(none === null, 'nothing near: full speed');
   const off = `${buttons.get('fire')!.textContent}, away: ${[...buttons].filter(([, b]) => b.cls.has('away')).length}`;
   const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
   check(on === 'BELL, aim let go, away: aim reload crouch melee swap heal' && off === 'FIRE, away: 0'
-    && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setSeat\(p\.cycle \? 'rider' : p\.seated \? \(p\.seated\.driver \? 'driver' : 'passenger'\) : null\);/.test(game)
+    && /private updateHud\(dt: number\): void \{[^]*?this\.touch\.setSeat\(p\.cycle \? 'rider' : p\.pillion \? 'pegs' : p\.seated \? \(p\.seated\.driver \? 'driver' : 'passenger'\) : null\);/.test(game)
     && /\n\.tc-btn\.away \{ display: none; \}/.test(readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8')),
     `touch: the buttons follow the saddle every frame (on a bike: ${on}; off it: ${off})`);
 }

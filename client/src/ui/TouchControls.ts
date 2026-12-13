@@ -51,8 +51,11 @@ export function lightShown(headlights: boolean | null, lamp: boolean): boolean {
   return headlights ?? lamp;
 }
 
-/** Where the hands are when they are not free: a car's wheel, a passenger seat, a bike's bars (null: on foot). */
-export type TouchSeat = 'driver' | 'passenger' | 'rider' | null;
+/**
+ * Where the survivor is when not on foot (null): at a car's wheel, in a passenger seat, in a bike's saddle, or standing
+ * on the pegs behind a rider.
+ */
+export type TouchSeat = 'driver' | 'passenger' | 'rider' | 'pegs' | null;
 
 /**
  * What a button reads where it does another job (null: its own label). At the wheel JUMP is the handbrake and MELEE
@@ -61,7 +64,7 @@ export type TouchSeat = 'driver' | 'passenger' | 'rider' | null;
  */
 export function seatLabel(action: string, seat: TouchSeat): string | null {
   if (seat === 'rider') return action === 'fire' ? 'BELL' : null;
-  if (!seat) return null;
+  if (!seat || seat === 'pegs') return null;
   if (action === 'barricade') return 'SEAT';
   if (seat !== 'driver') return null;
   return action === 'jump' ? 'BRAKE' : action === 'melee' ? 'HORN' : null;
@@ -73,11 +76,14 @@ const AWAY: Record<Exclude<TouchSeat, null>, readonly string[]> = {
   driver: ['fire', ...HANDS_AWAY],
   passenger: ['jump', 'crouch', 'melee'],
   rider: ['melee', ...HANDS_AWAY],
+  // The hands are free on the pegs (shoot, swing, bandage, duck with CROUCH held), but the feet stay on them.
+  pegs: ['jump'],
 };
 
 /**
  * Whether a button is taken off the screen there. The driver's gun buttons always were. A bike's rider kept them all:
  * AIM lit up under a tap with nothing aimed, and RELOAD, SWAP, HEAL, MELEE and CROUCH did nothing in the saddle.
+ * The passenger on the pegs kept JUMP, which does nothing there.
  */
 export function seatHides(action: string, seat: TouchSeat): boolean {
   return !!seat && AWAY[seat].includes(action);

@@ -4199,7 +4199,7 @@ export class GameSession {
     hud.setCrosshairVisible(this.phase === 'playing' && this.input.engaged && me.up && !p.sprinting && !p.cycle && a.action !== 'bandage' && a.action !== 'inject' && (this.cam.ads < 0.4 || WEAPONS[a.weapon.id].hold === 'akimbo') && !p.seated?.driver);
     hud.setStance(me.downed ? 'DOWN' : this.reviveTarget ? 'REVIVING' : a.action === 'bandage' ? 'BANDAGING' : a.action === 'inject' ? 'INJECTING' : this.throws.priming ? this.readyLine(this.throws.priming) : p.dive ? 'DIVING' : p.prone ? 'PRONE' : p.crouching ? 'CROUCHED' : p.sprinting ? 'SPRINTING' : '');
     // The buttons follow where the hands are: a car's seat, or the saddle (which is got on and thrown off in many places).
-    this.touch.setSeat(p.cycle ? 'rider' : p.seated ? (p.seated.driver ? 'driver' : 'passenger') : null);
+    this.touch.setSeat(p.cycle ? 'rider' : p.pillion ? 'pegs' : p.seated ? (p.seated.driver ? 'driver' : 'passenger') : null);
     this.touch.setStance(p.stance);
     this.touch.sync();
     this.touch.setAim(p.aiming);
