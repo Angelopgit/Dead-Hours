@@ -501,6 +501,9 @@ export class PlayerController {
     if (this.dead || this.downed || this.ride || this.cycle || this.pillion || this.vault) return;
     this.pillion = { bike, pos: pos.clone(), vel: new THREE.Vector3(), yaw, lean: 0 };
     this.sprinting = false;
+    // On the pegs a crouch is only the held key's. One toggled on before (controller, touch screen) was kept, as it
+    // was in the saddle, and stepping down the survivor dropped back into it with nothing pressed.
+    this.crouchLatch = this.pendingUncrouch = false;
     this.putAt(pos);
   }
 

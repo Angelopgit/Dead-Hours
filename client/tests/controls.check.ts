@@ -1534,6 +1534,11 @@ check(none === null, 'nothing near: full speed');
   const car = body('sitIn'), bike = body('mountBike');
   check(car.includes(off) && bike.includes(off) && bike.indexOf(off) < bike.indexOf('this.setCrouch(false)') && bike.includes('this.setCrouch(false)'),
     `a toggled crouch ends in the saddle as it does in a car's seat (car ${car.includes(off) ? 'lets it go' : 'keeps it'}, bike ${bike.includes(off) ? 'lets it go' : 'keeps it'})`);
+  // The pegs behind a rider: the step there follows the held key alone and stands the survivor up, but the toggle
+  // was kept and came back on stepping down (crouched again with nothing pressed, in a headless night on a phone).
+  const pegs = body('boardPegs');
+  check(pegs.includes(off) && /const wantCrouch = this\.crouchHeld && !this\.downed;/.test(body('pegStep') || pc),
+    `a toggled crouch ends on a bike's pegs too (pegs ${pegs.includes(off) ? 'let it go' : 'keep it'})`);
 }
 
 // Online, the chat box opened before anyone had said anything showed its empty log as a framed strip over the input.
