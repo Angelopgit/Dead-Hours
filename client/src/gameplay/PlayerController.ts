@@ -16,6 +16,16 @@ const VAULT_EYE = 0.95;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
+ * Whether a crouch press is taken up. On foot it is. On a skateboard too: a crouch there is a tuck that cuts the
+ * drag, and a held key always gave it, but a toggle's press (controller, touch screen) was swallowed along with the
+ * dive and prone presses. Nobody on a controller or a phone could tuck, and a survivor who hopped on crouched stayed
+ * down until they stepped off.
+ */
+export function crouchToggles(able: boolean, riding: boolean): boolean {
+  return able || riding;
+}
+
+/**
  * The aim toggle after this frame (Aim behavior on Toggle): a press flips it, and it is let go while the hands are
  * on a steering wheel or handlebars. At the wheel it was kept, and an aim press there flipped it unseen, so
  * getting out of a car dropped the survivor straight down the sights (the handlebars always let it go).
@@ -596,8 +606,14 @@ export class PlayerController {
     const able = !this.dead && !this.downed && !this.ride && !this.vault && !this.cycle && !this.pillion && !this.seated;
     if (input.pressed('crouch')) {
       this.pressUsed = false;
-      if (!able) { /* the board, the sill or the ground has them */ }
-      else if (this.canDive()) {
+      if (!crouchToggles(able, !!this.ride && !this.dead && !this.downed && !this.vault)) { /* the sill, the saddle, the seat or the ground has them */ }
+      else if (!able) {
+        // On the board: the tuck, on and off (no dive and no lying down from a deck).
+        if (toggle) {
+          if (this.crouchLatch) this.pendingUncrouch = true;
+          else this.crouchLatch = true;
+        }
+      } else if (this.canDive()) {
         this.wantDive = true;
         this.pressUsed = true;
       } else if (this.dive) this.pressUsed = true;

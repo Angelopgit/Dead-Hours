@@ -1589,5 +1589,17 @@ check(none === null, 'nothing near: full speed');
     `in a seat the melee weapon key does not ask for the blade (the sim ${refuses ? 'refuses it there' : 'allows it there'}, the key ${asks.length === 1 && /!p\.seated/.test(asks[0]) ? 'waits' : 'still asks'})`);
 }
 
+// On a skateboard a crouch is a tuck (less drag, a low stance): a held key gives it. A toggle's press (controller,
+// touch screen) was swallowed on the board, so no tuck there, and a survivor who hopped on crouched stayed crouched
+// through every tap of CROUCH (a headless night on a phone).
+{
+  const { crouchToggles } = await import('../src/gameplay/PlayerController');
+  const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
+  check(crouchToggles(true, false) && crouchToggles(false, true) && !crouchToggles(false, false), 'crouch: a press is taken up on foot and on a skateboard, not in a seat, a saddle or on the ground');
+  const tuck = /S\.drag \* r\.speed \* r\.speed \* \(this\.crouching \? 0\.6 : 1\)/.test(pc);
+  const press = /if \(!crouchToggles\(able, !!this\.ride && !this\.dead && !this\.downed && !this\.vault\)\) \{[^\n]*\}\n\s*else if \(!able\) \{\n[^\n]*\n\s*if \(toggle\) \{\n\s*if \(this\.crouchLatch\) this\.pendingUncrouch = true;\n\s*else this\.crouchLatch = true;/.test(pc);
+  check(tuck && press, `crouch: on a board the toggle's press tucks and stands, as the held key does (${!tuck ? 'no tuck in the ride step' : press ? 'taken up' : 'swallowed'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
