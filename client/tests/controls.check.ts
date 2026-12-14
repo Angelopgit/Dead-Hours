@@ -1550,10 +1550,10 @@ check(none === null, 'nothing near: full speed');
   const car = body('sitIn'), bike = body('mountBike');
   check(car.includes(off) && bike.includes(off) && bike.indexOf(off) < bike.indexOf('this.setCrouch(false)') && bike.includes('this.setCrouch(false)'),
     `a toggled crouch ends in the saddle as it does in a car's seat (car ${car.includes(off) ? 'lets it go' : 'keeps it'}, bike ${bike.includes(off) ? 'lets it go' : 'keeps it'})`);
-  // The pegs behind a rider: the step there follows the held key alone and stands the survivor up, but the toggle
-  // was kept and came back on stepping down (crouched again with nothing pressed, in a headless night on a phone).
+  // The pegs behind a rider: the ride starts standing, but the toggle was kept and came back on stepping down
+  // (crouched again with nothing pressed, in a headless night on a phone).
   const pegs = body('boardPegs');
-  check(pegs.includes(off) && /const wantCrouch = this\.crouchHeld && !this\.downed;/.test(body('pegStep') || pc),
+  check(pegs.includes(off) && pegs.indexOf(off) > pegs.indexOf('this.pillion = {'),
     `a toggled crouch ends on a bike's pegs too (pegs ${pegs.includes(off) ? 'let it go' : 'keep it'})`);
 }
 
@@ -1616,10 +1616,21 @@ check(none === null, 'nothing near: full speed');
 {
   const { crouchToggles } = await import('../src/gameplay/PlayerController');
   const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
-  check(crouchToggles(true, false) && crouchToggles(false, true) && !crouchToggles(false, false), 'crouch: a press is taken up on foot and on a skateboard, not in a seat, a saddle or on the ground');
+  check(crouchToggles(true, false) && crouchToggles(false, true) && !crouchToggles(false, false), 'crouch: a press is taken up on foot and on a ride (a skateboard, a bike\'s pegs), not in a seat, a saddle or on the ground');
   const tuck = /S\.drag \* r\.speed \* r\.speed \* \(this\.crouching \? 0\.6 : 1\)/.test(pc);
-  const press = /if \(!crouchToggles\(able, !!this\.ride && !this\.dead && !this\.downed && !this\.vault\)\) \{[^\n]*\}\n\s*else if \(!able\) \{\n[^\n]*\n\s*if \(toggle\) \{\n\s*if \(this\.crouchLatch\) this\.pendingUncrouch = true;\n\s*else this\.crouchLatch = true;/.test(pc);
+  const press = /if \(!crouchToggles\(able, \(!!this\.ride \|\| !!this\.pillion\) && !this\.dead && !this\.downed && !this\.vault\)\) \{[^\n]*\}\n\s*else if \(!able\) \{\n[^\n]*\n\s*if \(toggle\) \{\n\s*if \(this\.crouchLatch\) this\.pendingUncrouch = true;\n\s*else this\.crouchLatch = true;/.test(pc);
   check(tuck && press, `crouch: on a board the toggle's press tucks and stands, as the held key does (${!tuck ? 'no tuck in the ride step' : press ? 'taken up' : 'swallowed'})`);
+}
+
+// On a bike's pegs the crouch followed the held key alone. A phone's CROUCH button and a controller's B are a toggle
+// (a tap crouches or stands), so there a tap did nothing: three taps on the pegs left the survivor standing in a
+// headless night on a phone, while one tap on foot crouched. The pegs follow the toggle as the feet do.
+{
+  const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
+  const step = /\n {2}private pegStep\([^)]*\): void \{\n([^]*?)\n {2}\}/.exec(pc)?.[1] ?? '';
+  const follows = /const wantCrouch = \(this\.toggleCrouch \? this\.crouchLatch : this\.crouchHeld\) && !this\.downed;/.test(step);
+  const taken = /if \(!crouchToggles\(able, \(!!this\.ride \|\| !!this\.pillion\) && !this\.dead && !this\.downed && !this\.vault\)\)/.test(pc);
+  check(follows && taken, `crouch: on a bike's pegs a toggle's tap crouches and stands (the press is ${taken ? 'taken up' : 'swallowed'}, the pegs follow ${follows ? 'the toggle' : 'the held key alone'})`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');

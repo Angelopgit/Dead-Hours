@@ -19,7 +19,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
  * Whether a crouch press is taken up. On foot it is. On a skateboard too: a crouch there is a tuck that cuts the
  * drag, and a held key always gave it, but a toggle's press (controller, touch screen) was swallowed along with the
  * dive and prone presses. Nobody on a controller or a phone could tuck, and a survivor who hopped on crouched stayed
- * down until they stepped off.
+ * down until they stepped off. The same on a bike's pegs (`riding` there too): a tap did nothing, only a held button.
  */
 export function crouchToggles(able: boolean, riding: boolean): boolean {
   return able || riding;
@@ -501,8 +501,8 @@ export class PlayerController {
     if (this.dead || this.downed || this.ride || this.cycle || this.pillion || this.vault) return;
     this.pillion = { bike, pos: pos.clone(), vel: new THREE.Vector3(), yaw, lean: 0 };
     this.sprinting = false;
-    // On the pegs a crouch is only the held key's. One toggled on before (controller, touch screen) was kept, as it
-    // was in the saddle, and stepping down the survivor dropped back into it with nothing pressed.
+    // The ride starts standing. A crouch toggled on before (controller, touch screen) was kept, as it was in the
+    // saddle, and stepping down the survivor dropped back into it with nothing pressed.
     this.crouchLatch = this.pendingUncrouch = false;
     this.putAt(pos);
   }
@@ -609,9 +609,9 @@ export class PlayerController {
     const able = !this.dead && !this.downed && !this.ride && !this.vault && !this.cycle && !this.pillion && !this.seated;
     if (input.pressed('crouch')) {
       this.pressUsed = false;
-      if (!crouchToggles(able, !!this.ride && !this.dead && !this.downed && !this.vault)) { /* the sill, the saddle, the seat or the ground has them */ }
+      if (!crouchToggles(able, (!!this.ride || !!this.pillion) && !this.dead && !this.downed && !this.vault)) { /* the sill, the saddle, the seat or the ground has them */ }
       else if (!able) {
-        // On the board: the tuck, on and off (no dive and no lying down from a deck).
+        // On the board: the tuck, on and off (no dive and no lying down from a deck). On a bike's pegs: the duck.
         if (toggle) {
           if (this.crouchLatch) this.pendingUncrouch = true;
           else this.crouchLatch = true;
@@ -1065,7 +1065,8 @@ export class PlayerController {
   private pegStep(dt: number, cameraYaw: number): void {
     const pl = this.pillion!;
     this.sprinting = false;
-    const wantCrouch = this.crouchHeld && !this.downed;
+    // A phone's or a controller's crouch is a toggle here as on foot: a tap did nothing, only a held button ducked.
+    const wantCrouch = (this.toggleCrouch ? this.crouchLatch : this.crouchHeld) && !this.downed;
     if (wantCrouch !== this.crouching) this.setCrouch(wantCrouch);
     this.position.copy(pl.pos);
     this.velocity.copy(pl.vel);
