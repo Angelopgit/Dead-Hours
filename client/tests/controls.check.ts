@@ -1206,6 +1206,16 @@ check(none === null, 'nothing near: full speed');
     'the on-screen keyboard plays one sound a press: a refused key only the back sound, and X and Y the click of their keys');
 }
 
+// The on-screen keyboard's shift key lights up when it is on, and a screen reader was told nothing: it read "Shift"
+// either way. The key says whether it is pressed, set in the same place as its light.
+{
+  const osk = readFileSync(new URL('../src/ui/PadKeyboard.ts', import.meta.url), 'utf8');
+  const refresh = /\n {2}private refresh\(\): void \{[\s\S]*?\n {2}\}/.exec(osk)?.[0] ?? '';
+  check(/this\.shiftKey\.classList\.toggle\('on', this\.shift\);/.test(refresh)
+    && /this\.shiftKey\.setAttribute\('aria-pressed', String\(this\.shift\)\);/.test(refresh),
+    'the on-screen keyboard\'s shift key says whether it is on (aria-pressed), not only by its light');
+}
+
 // Which choice is on was shown by a highlight only: a screen reader read a row of choices ("Off, Low, Med, High")
 // and a row of tabs without saying which one is chosen, in 28 places (settings, the boards, host a game, the armory).
 // A button that carries the `on` class says so with aria-pressed, and a tab is a tab that says whether it is selected.

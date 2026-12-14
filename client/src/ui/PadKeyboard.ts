@@ -160,6 +160,8 @@ export class PadKeyboard {
     this.text.classList.toggle('sel', this.selected);
     for (const b of this.letters) b.textContent = this.shift ? b.textContent!.toUpperCase() : b.textContent!.toLowerCase();
     this.shiftKey.classList.toggle('on', this.shift);
+    // Lit is only a look: a screen reader hears whether shift is on.
+    this.shiftKey.setAttribute('aria-pressed', String(this.shift));
   }
 
   /** Closes it; `submit` also sends Enter to the box (DONE). Focus goes back to the box (where a real keyboard that took over types on). */
