@@ -1639,5 +1639,15 @@ check(none === null, 'nothing near: full speed');
   check(follows && taken, `crouch: on a bike's pegs a toggle's tap crouches and stands (the press is ${taken ? 'taken up' : 'swallowed'}, the pegs follow ${follows ? 'the toggle' : 'the held key alone'})`);
 }
 
+// A phone's chat box in a night was as wide as the left column: 107 px for letters on an 844x390 screen, 21 letters of
+// a message at a time while typing (a headless online night). Open, it reaches across to the thumb buttons, and is
+// never narrower than the column.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const rule = /\nbody\.touch-play \.chat-game\.open \.chat-input \{ width: max\(100%, calc\(100vw - var\(--cluster-w\) - 28px - env\(safe-area-inset-left\)\)\); \}/.test(css);
+  const column = /\nbody\.touch-play \.comms-hud \{ left: calc\(16px \+ env\(safe-area-inset-left\)\);/.test(css) && /--cluster-w: calc\(304px \* var\(--t\) \+ env\(safe-area-inset-right\)\);/.test(css);
+  check(rule && column, `phone chat: the open box reaches from the left column to the thumb buttons (${rule ? 'wide' : 'as narrow as the column'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

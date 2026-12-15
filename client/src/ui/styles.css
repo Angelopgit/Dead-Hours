@@ -1041,6 +1041,9 @@ body.touch-play .feed { bottom: auto; top: var(--stack-top); right: calc(16px + 
 body.touch-play .comms-hud { left: calc(16px + env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom));
   width: calc(var(--side) - 16px - env(safe-area-inset-left)); gap: 0.4em; }
 body.touch-play .chat-game .chat-log { max-height: 3.8em; }
+/* Open, the box reaches across to the thumb buttons. As wide as the column it showed about twenty letters of a
+   message at a time while typing (a message runs to 160). Never narrower than the column (an upright phone). */
+body.touch-play .chat-game.open .chat-input { width: max(100%, calc(100vw - var(--cluster-w) - 28px - env(safe-area-inset-left))); }
 body.touch-play .vox-list { flex-direction: row; flex-wrap: wrap; gap: 0.2em 1.2em; }
 /* The interaction prompt (and, while down, the bleed-out bar) sit under the crosshair, centred while they clear the
    left column and the BOARD / USE / MELEE buttons, slid left of the buttons when they would not, and wrapped to fit. */
