@@ -23,9 +23,12 @@ export interface BoostDef {
 }
 
 export const BOOSTS = {
-  /** The dead's hits do `damageTaken` of their damage; melee blows land `meleeDamage` times as hard. */
+  /**
+   * Every hit does `damageTaken` of its damage, whatever lands it (the dead, a blast, fire, a raider's round, a
+   * crash); melee blows land `meleeDamage` times as hard. Its line said "The dead hit you half as hard".
+   */
   strength: {
-    name: 'Strength shot', short: 'STRENGTH', blurb: 'The dead hit you half as hard and your swings hit harder',
+    name: 'Strength shot', short: 'STRENGTH', blurb: 'You take half the damage and your swings hit harder',
     color: 0xd8443a, duration: 75, damageTaken: 0.5, meleeDamage: 1.4,
   },
   /** Walking and sprinting speed up; firing or swinging holds the sprint back for `sprintBlock` as long. */

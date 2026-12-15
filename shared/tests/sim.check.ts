@@ -5,6 +5,7 @@
  * the spawner, interactables and player death, and the survivor appearance wire format.
  * Run with `npm run check:sim`.
  */
+import { readFileSync } from 'node:fs';
 import {
   MAPLE_HOLLOW as map, Physics, initPhysics, RAPIER, GROUP, groups, createDoorBodies, buildNavGrid, Simulation, Arsenal,
   WEAPONS, DOWNED, zombieZones, rayZones, along, PLAYER, ZOMBIES, SPAWNING, SPECIALS, HORDES, LULLS, hordeAt, hordeStart, lullDuration, lullOpening, threatAt, inLull, hordeBonus, hordeDuration, hordeRunnerBoost, SUPPLY_DROPS, crateUses, LIMBS, LEGS, limbClub, EXCLUSIVE_WEAPONS, PRIMARY_WEAPONS, SERUM, caseSpot, captureSnapshot, Mirror, MELEE, MELEE_PICKUPS, FOUND_MELEE, findPickupRooms, isMelee, type Vec3, type SimEvent, type NavGrid,
@@ -2751,6 +2752,17 @@ section('Boost syringes');
   check(give('strength'), 'strength shot injected');
   sim.damagePlayer(sp, 20, sp.motion.pos);
   check(Math.abs((100 - sp.health) - plain * BOOSTS.strength.damageTaken) < 0.11, `strength: a 20-point hit takes ${(100 - sp.health).toFixed(1)} instead of ${plain}`);
+  // The dose halves every hit, whatever lands it: there is one way a survivor is hurt (damagePlayer), and the dead,
+  // blasts, fire, raiders' rounds, crashes and falling buildings all go through it. Its line said "The dead hit you
+  // half as hard", as if a grenade or a raider were no softer for it.
+  {
+    const simSrc = readFileSync(new URL('../src/sim/Simulation.ts', import.meta.url), 'utf8');
+    const rule = /\n {2}damagePlayer\(p: SimPlayer, damage: number, from: Vec3\): void \{\n[^\n]*\n {4}if \(this\.boosted\(p, 'strength'\)\) damage = /.test(simSrc);
+    const callers = ['Explosives', 'Raid', 'Vehicles', 'Structures', 'Volatiles', 'Zombie'].filter((f) => /sim\.damagePlayer\(/.test(readFileSync(new URL(`../src/sim/${f}.ts`, import.meta.url), 'utf8')));
+    const line = BOOSTS.strength.blurb;
+    check(rule && callers.length === 6 && !/\b(dead|zombies?)\b/i.test(line) && /half/i.test(line) && BOOSTS.strength.damageTaken === 0.5,
+      `strength: its line names no one attacker, as the halving names none ("${line}"; hurt through the one rule: ${callers.join(', ')})`);
+  }
   const sameAgain = sim.layBoost('strength', { x: sp.motion.pos.x + 0.4, y: sp.motion.pos.y + 0.8, z: sp.motion.pos.z });
   sim.drain();
   check(!sim.use('p1', sameAgain.id) && sameAgain.supply === 1 && sim.drain().some((e) => e.type === 'notice' && /STILL RUNNING/.test(e.text)), 'a second one of the same kind waits while the first has most of its time left');
