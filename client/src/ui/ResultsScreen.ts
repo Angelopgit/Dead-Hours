@@ -66,7 +66,8 @@ function xpLine(el: HTMLElement, gained: number, before: number, after: number, 
   const opened = unlockedBetween(from, to);
   el.replaceChildren(
     h('span', { class: 'xp-gain' }, `+${gained.toLocaleString()} XP`),
-    ...(to > from ? [h('span', {}, `LEVEL ${to}`)] : []),
+    // (The space keeps it a word of its own when read out: it ran on from the XP as "XPLEVEL 6".)
+    ...(to > from ? [h('span', {}, ` LEVEL ${to}`)] : []),
     ...(offline ? [h('span', {}, ' SAVED IN THIS BROWSER (OFFLINE)')] : []),
     h('span', { class: 'xp-parts' }, parts),
     levelBar(after),
@@ -91,8 +92,10 @@ function hordeLine(survived: number, n = hordeAt(survived).survived): string {
 /** End of a run: how long you lasted, what you did, and what to do next. */
 export class ResultsScreen {
   readonly el: HTMLElement;
-  private readonly ranks = h('div', { class: 'results-ranks' });
-  private readonly xp = h('div', { class: 'results-xp' });
+  // Both lines are filled in once the server has answered, after the screen has been read out: as a status each is
+  // read when it arrives. They were plain boxes, and a screen reader never said the place reached or the XP earned.
+  private readonly ranks = h('div', { class: 'results-ranks', role: 'status' });
+  private readonly xp = h('div', { class: 'results-xp', role: 'status' });
 
   constructor(r: RunSummary, actions: [string, () => void][], subtitle?: string) {
     const s = r.stats;
@@ -148,7 +151,8 @@ export class ResultsScreen {
 /** End of an online night: every survivor's run side by side, with leaderboard places. */
 export class TeamResults {
   readonly el: HTMLElement;
-  private readonly xp = h('div', { class: 'results-xp' });
+  /** Filled in once the server has the new total: a status, so it is read out when it arrives. */
+  private readonly xp = h('div', { class: 'results-xp', role: 'status' });
 
   constructor(over: OverMsg, me: string, actions: [string, () => void][]) {
     const best = over.results.reduce((a, r) => Math.max(a, r.survived), 0);

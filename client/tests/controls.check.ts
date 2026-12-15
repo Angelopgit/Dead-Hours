@@ -1649,5 +1649,18 @@ check(none === null, 'nothing near: full speed');
   check(rule && column, `phone chat: the open box reaches from the left column to the thumb buttons (${rule ? 'wide' : 'as narrow as the column'})`);
 }
 
+// The results screens fill in two lines late, when the server answers: the leaderboard place and the XP earned. They
+// were plain boxes, so a screen reader that had already read the screen never said them, and the XP line ran its
+// first two parts together ("+1,493 XPLEVEL 6", Chrome's accessibility snapshot). Each is a status, there from the
+// start and read when it is filled, and the level is a word of its own.
+{
+  const res = readFileSync(new URL('../src/ui/ResultsScreen.ts', import.meta.url), 'utf8');
+  const ranks = (res.match(/h\('div', \{ class: 'results-ranks'[^}]*\}\)/g) ?? []);
+  const xp = (res.match(/h\('div', \{ class: 'results-xp'[^}]*\}\)/g) ?? []);
+  const live = (list: string[]) => list.every((x) => /role: 'status'/.test(x));
+  check(ranks.length === 1 && xp.length === 2 && live(ranks) && live(xp) && /h\('span', \{\}, ` LEVEL \$\{to\}`\)/.test(res),
+    `results: the place and the XP that arrive late are read out when they do (place ${live(ranks) ? 'a status' : 'a plain box'}, XP ${live(xp) ? 'a status' : 'a plain box'} on ${xp.length} screens)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
