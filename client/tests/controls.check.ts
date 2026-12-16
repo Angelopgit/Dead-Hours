@@ -1654,6 +1654,18 @@ check(none === null, 'nothing near: full speed');
   check(tuck && press, `crouch: on a board the toggle's press tucks and stands, as the held key does (${!tuck ? 'no tuck in the ride step' : press ? 'taken up' : 'swallowed'})`);
 }
 
+// A controller's A stands a crouched survivor up instead of jumping. On a bike's pegs it did nothing: crouched there
+// with B, two presses of A left the survivor crouched in a headless night (the pegs make no jump). A stands them up
+// on the pegs too; on a skateboard it is still the ollie.
+{
+  const { jumpStands } = await import('../src/gameplay/PlayerController');
+  const pc = readFileSync(new URL('../src/gameplay/PlayerController.ts', import.meta.url), 'utf8');
+  const rule = jumpStands(true, false, true, true) && jumpStands(false, true, true, true) && !jumpStands(false, false, true, true)
+    && !jumpStands(true, false, false, true) && !jumpStands(false, true, true, false);
+  const used = /if \(input\.pressed\('jump'\)\) \{[^]*?\} else if \(jumpStands\(able, !!this\.pillion && !this\.dead && !this\.downed, toggle, this\.crouchLatch\)\) \{\n\s*this\.crouchLatch = this\.pendingUncrouch = false;\n\s*\} else this\.jumpBuffered = /.test(pc);
+  check(rule && used, `jump: a controller's A stands a crouched survivor up on a bike's pegs as on foot, and still jumps a skateboard (the press is ${used ? 'taken' : 'not taken'} there)`);
+}
+
 // On a bike's pegs the crouch followed the held key alone. A phone's CROUCH button and a controller's B are a toggle
 // (a tap crouches or stands), so there a tap did nothing: three taps on the pegs left the survivor standing in a
 // headless night on a phone, while one tap on foot crouched. The pegs follow the toggle as the feet do.

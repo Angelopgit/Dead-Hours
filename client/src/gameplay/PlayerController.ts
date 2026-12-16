@@ -26,6 +26,15 @@ export function crouchToggles(able: boolean, riding: boolean): boolean {
 }
 
 /**
+ * Whether a jump press stands a survivor up out of a toggled crouch instead of jumping (a controller's A, as most
+ * shooters do). On foot it does. On a bike's pegs it did not: the press went to a jump the pegs never make, so A did
+ * nothing there and only B stood them up. On a skateboard the press stays a jump (an ollie out of the tuck).
+ */
+export function jumpStands(able: boolean, onPegs: boolean, toggle: boolean, latched: boolean): boolean {
+  return (able || onPegs) && toggle && latched;
+}
+
+/**
  * The aim toggle after this frame (Aim behavior on Toggle): a press flips it, and it is let go while the hands are
  * on a steering wheel or handlebars. At the wheel it was kept, and an aim press there flipped it unseen, so
  * getting out of a car dropped the survivor straight down the sights (the handlebars always let it go).
@@ -649,7 +658,7 @@ export class PlayerController {
       // Lying down, jump gets up; crouched on a controller it stands (as most shooters do).
       if (able && (this.prone || this.dive)) {
         if (this.prone) this.wantUp = 'stand';
-      } else if (able && toggle && this.crouchLatch) {
+      } else if (jumpStands(able, !!this.pillion && !this.dead && !this.downed, toggle, this.crouchLatch)) {
         this.crouchLatch = this.pendingUncrouch = false;
       } else this.jumpBuffered = 0.15;
     }
