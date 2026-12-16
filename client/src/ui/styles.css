@@ -1175,3 +1175,12 @@ body.touch-play .spectate:not(.net-lost) { left: auto; right: calc(16px + env(sa
    fire mode at 1366x650, with the slots above showing faintly through it. The weapon panel hides while the
    gunsmith is open; the gun itself is on show beside the panel. */
 #ui-root:has(> .gs-layer) .weapon-panel { visibility: hidden; }
+/* A notice stays up too (HORDE INCOMING and its second line, 12vh down, about 2.3em tall), and the panel, centred,
+   rose into it in any window under about 700 px high: at 1100x650 its edge ran through the second line, at 900x600
+   the top line was sliced and the second hidden. The panel keeps to the middle where there is room and otherwise
+   starts under the notice (12vh + 3em down), a little shorter so its foot stays 3vh off the bottom. */
+body:not(.touch-play) .gs-layer > .gunsmith-panel { transform: translateY(max(-50%, calc(3em - 38vh))); max-height: min(82vh, calc(85vh - 3em)); }
+/* Under 560 / 0.64 = 875 px wide the panel's left edge passes the health panel's right end (3vw in, at most 30vw
+   wide) and its foot covers the number. As under a pause menu panel, the health panel hides in a window too small
+   for both; a hit closes the gunsmith, so the number cannot change unseen. */
+@media (max-width: 880px) { body:not(.touch-play) #ui-root:has(> .gs-layer) .vitals { visibility: hidden; } }

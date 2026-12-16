@@ -937,6 +937,22 @@ check(none === null, 'nothing near: full speed');
     check(smith === vw('.weapon-panel', 'right') && prop('#ui-root:has(> .gs-layer) .weapon-panel', 'visibility') === 'hidden'
       && /const el = h\('div', \{ class: 'gs-layer' \}[^]*?this\.ui\.append\(el\)/.test(sessionSrc),
       `the weapon panel hides while the gunsmith is open in the field (both end ${smith}vw from the right edge)`);
+    // The notice stays up as well (12vh down, two lines), and the centred panel rose into it in windows under about
+    // 700 px high: HORDE INCOMING sliced and its second line hidden at 900x600. The panel starts under the notice
+    // where the middle has no room, and stays on the screen; the health panel hides where the lowered panel meets it.
+    {
+      const noticeTop = Number(/\n\.notice \{ position: absolute; left: 50%; top: (\d+)vh;/.exec(css)?.[1] ?? NaN);
+      const rule = /\nbody:not\(\.touch-play\) \.gs-layer > \.gunsmith-panel \{ transform: translateY\(max\(-50%, calc\(([\d.]+)em - (\d+)vh\)\)\); max-height: min\(82vh, calc\((\d+)vh - ([\d.]+)em\)\); \}/.exec(css);
+      const [em, up, tall, off] = rule ? rule.slice(1).map(Number) : [NaN, NaN, NaN, NaN];
+      // The notice: a line at 1.15em and a small one at 0.55 of that with 0.7em above it, at a line height of 1.2 at most.
+      const noticeEm = 1.15 * 1.2 + 1.15 * 0.55 * (0.7 + 1.2);
+      check(50 - up === noticeTop && em >= noticeEm && off === em && tall <= 100 - noticeTop - 2,
+        `the gunsmith's panel starts under the notice in a short window (${50 - up}vh + ${em}em down, the notice ends ${noticeTop}vh + ${noticeEm.toFixed(2)}em down) and ends on the screen`);
+      const smithW = Number(/\n\.panel\.gunsmith-panel \{ width: min\((\d+)px, 92vw\)/.exec(css)?.[1] ?? NaN);
+      const under = Number(/\n@media \(max-width: (\d+)px\) \{ body:not\(\.touch-play\) #ui-root:has\(> \.gs-layer\) \.vitals \{ visibility: hidden; \} \}/.exec(css)?.[1] ?? NaN);
+      const meet = smithW / (1 - smith / 100 - 0.03 - 0.3);
+      check(under >= meet && under < meet + 40, `the health panel hides under the gunsmith's panel in a window too small for both (they meet under ${Math.round(meet)} px, hidden under ${under} px)`);
+    }
   }
   // Online the night is not blurred behind the menu, and a panel was 6% see-through: the timer and the prompt
   // showed as faint letters under SETTINGS and PLAYERS. Over the running game a panel is solid.
