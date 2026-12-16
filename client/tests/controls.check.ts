@@ -920,6 +920,16 @@ check(none === null, 'nothing near: full speed');
     check(vw('.panel', 'right') > vw('.weapon-panel', 'right') && mid('.car-panel') && mid('.prompt')
       && prop('#ui-root:has(> .pause > .panel) :is(.weapon-panel, .car-panel, .prompt)', 'visibility') === 'hidden' && /this\.el\.append\(panel\)/.test(pauseSrc),
       `the weapon panel, the driver's panel and the prompt hide while the pause menu has a panel open (the panel ends ${vw('.panel', 'right')}vw from the right edge, the weapon panel ${vw('.weapon-panel', 'right')}vw)`);
+    // In a small window the panel's left edge reaches the health panel as well: at 960x600 the health number was cut,
+    // at 900x600 and 800x600 it was wholly under the panel (a headless night). The panel is 620 px wide and ends 6vw
+    // from the right; the health panel starts 3vw in and is at most 30vw wide, so the two meet under 620 / 0.61 px.
+    {
+      const panelW = Number(/\n\.panel \{ position: absolute; right: 6vw; [^}]*width: min\((\d+)px, 88vw\)/.exec(css)?.[1] ?? NaN);
+      const vit = /\n\.vitals \{ position: absolute; left: 3vw; bottom: 4vh; width: min\(calc\(260em \/ 14\), 30vw\); \}/.test(css);
+      const under = Number(/\n@media \(max-width: (\d+)px\) \{ body:not\(\.touch-play\) #ui-root:has\(> \.pause > \.panel\) \.vitals \{ visibility: hidden; \} \}/.exec(css)?.[1] ?? NaN);
+      const meet = panelW / (1 - 0.06 - 0.03 - 0.3);
+      check(vit && under >= meet && under < meet + 40, `the health panel hides under a pause menu panel in a window too small for both (they meet under ${Math.round(meet)} px, hidden under ${under} px)`);
+    }
     // The field gunsmith's panel sits at the weapon panel's own right edge with the HUD still up, and its lower edge
     // ran through the ammunition (1280x720, 1024x700) or the fire mode (1366x650). The weapon panel hides under it.
     const smith = Number(/\n\.panel\.gunsmith-panel \{[^}]*right: ([\d.]+)vw/.exec(css)?.[1] ?? NaN);
