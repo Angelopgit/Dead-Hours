@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { GAME, type BeginMsg } from '@dead-hours/shared';
-import { h, panelCoversMenu, panelCrossesText } from './dom';
+import { focusBackTo, h, panelCoversMenu, panelCrossesText } from './dom';
 import { SettingsPanel } from './SettingsPanel';
 import { LoadoutPanel } from './LoadoutPanel';
 import { CharacterCreator } from './CharacterCreator';
@@ -40,6 +40,8 @@ export class MainMenu {
   private online: OnlineMenu | null = null;
   private creator: CharacterCreator | null = null;
   private armory: LoadoutPanel | null = null;
+  /** Hands the focus back to the item that opened the screen now showing (a panel, the creator, the armory). */
+  private focusBack: ((closing: HTMLElement) => void) | null = null;
   /** Items that need the game server: enabled only once it has answered. */
   private readonly needServer: HTMLButtonElement[] = [];
   private playOpen = false;
@@ -198,6 +200,7 @@ export class MainMenu {
   private openCreator(): void {
     if (this.creator) return;
     this.closePanel();
+    this.focusBack = focusBackTo(this.main);
     this.creator = new CharacterCreator(() => this.closeCreator());
     this.creator.show(this.el);
     gsap.to([this.main, this.el.querySelector('.menu-footer'), this.el.querySelector('.menu-hint')], { opacity: 0, duration: 0.3 });
@@ -209,6 +212,8 @@ export class MainMenu {
     const c = this.creator;
     if (!c) return;
     this.creator = null;
+    this.focusBack?.(c.el);
+    this.focusBack = null;
     this.cb.onCreator?.(false);
     gsap.to(c.el, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => c.dispose() });
     gsap.to([this.main, this.el.querySelector('.menu-footer'), this.el.querySelector('.menu-hint')], { opacity: 1, duration: 0.45, delay: 0.1 });
@@ -219,6 +224,7 @@ export class MainMenu {
   private openArmory(): void {
     if (this.armory || this.creator) return;
     this.closePanel();
+    this.focusBack = focusBackTo(this.main);
     this.armory = new LoadoutPanel(() => this.closeArmory());
     this.el.append(this.armory.el);
     gsap.to([this.main, this.el.querySelector('.menu-footer'), this.el.querySelector('.menu-hint')], { opacity: 0, duration: 0.3 });
@@ -230,6 +236,8 @@ export class MainMenu {
     const a = this.armory;
     if (!a) return;
     this.armory = null;
+    this.focusBack?.(a.el);
+    this.focusBack = null;
     this.cb.onCreator?.(false);
     gsap.to(a.el, { opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => a.dispose() });
     gsap.to([this.main, this.el.querySelector('.menu-footer'), this.el.querySelector('.menu-hint')], { opacity: 1, duration: 0.45, delay: 0.1 });
@@ -260,6 +268,8 @@ export class MainMenu {
     if (this.panel) { this.sizes?.unobserve(this.panel); this.panel.remove(); }
     this.panelDispose?.();
     this.panelDispose = dispose ?? null;
+    // (A panel opened over another from inside it keeps the first one's item to go back to.)
+    this.focusBack = focusBackTo(this.main) ?? this.focusBack;
     this.panel = el;
     this.el.append(el);
     this.covered = null;
@@ -289,6 +299,8 @@ export class MainMenu {
     const p = this.panel;
     if (!p) return;
     this.panel = null;
+    this.focusBack?.(p);
+    this.focusBack = null;
     this.covered = null;
     for (const e of this.el.querySelectorAll('.under-panel')) e.classList.remove('under-panel');
     this.sizes?.unobserve(p);

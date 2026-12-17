@@ -109,3 +109,19 @@ export function keepFocus(root: HTMLElement, redraw: () => void): void {
   const after = [...root.querySelectorAll<HTMLElement>(CONTROLS)];
   after[focusHeir(was, after.map(groupOf))]?.focus({ preventScroll: true });
 }
+
+/**
+ * Call as a screen opens from `menu`: notes the control that opened it (the focused menu item) and returns what to
+ * call as the screen closes, which hands the focus back to that control. A closed screen took the focus off the
+ * page with it, so a controller's highlight was gone and its next step started from the menu's first item, not from
+ * the one just left. Focus that has gone somewhere else by then (another item was clicked) is left where it is.
+ * Null when the screen was not opened from a focused control of the menu.
+ */
+export function focusBackTo(menu: HTMLElement): ((closing: HTMLElement) => void) | null {
+  const opener = document.activeElement as HTMLElement | null;
+  if (!opener || opener === document.body || !menu.contains(opener)) return null;
+  return (closing) => {
+    const now = document.activeElement;
+    if (opener.isConnected && (!now || now === document.body || closing.contains(now))) opener.focus({ preventScroll: true });
+  };
+}

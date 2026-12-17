@@ -1062,6 +1062,42 @@ check(none === null, 'nothing near: full speed');
   check(rows && guns && carry && looks, `menu panels: a press keeps the focus (settings rows and tabs ${rows ? 'yes' : 'NO'}, gunsmith ${guns ? 'yes' : 'NO'}, loadout carry ${carry ? 'yes' : 'NO'}, survivor screen ${looks ? 'yes' : 'NO'})`);
 }
 
+// A screen opened from the main menu (settings, credits, the loadout, the survivor screen) took the focus off the
+// page as it closed: measured on the menu page, focus was on the page body after each, so a controller's highlight
+// was gone and its next step started from PLAY. The item that opened the screen gets the focus back.
+{
+  const { focusBackTo } = await import('../src/ui/dom');
+  const doc = (globalThis as unknown as { document: Record<string, unknown> }).document;
+  const kept = { body: doc.body, activeElement: doc.activeElement };
+  type El = { isConnected: boolean; focus: () => void };
+  const mk = (): El => { const el: El = { isConnected: true, focus: () => { doc.activeElement = el; } }; return el; };
+  const item = mk(), other = mk(), inPanel = mk();
+  const menu = { contains: (e: unknown) => e === item || e === other } as unknown as HTMLElement;
+  const panel = { contains: (e: unknown) => e === inPanel } as unknown as HTMLElement;
+  // Opened from the item, focus moved into the panel, closed: back on the item.
+  doc.activeElement = item;
+  const back = focusBackTo(menu);
+  doc.activeElement = inPanel;
+  back?.(panel);
+  const returned = doc.activeElement === item;
+  // Focus fell to the page (the panel's button was removed): back on the item too.
+  doc.activeElement = doc.body;
+  back?.(panel);
+  const fromBody = doc.activeElement === item;
+  // Another item was clicked meanwhile: left there. Not opened from the menu: nothing to go back to.
+  doc.activeElement = other;
+  back?.(panel);
+  const leftAlone = doc.activeElement === other;
+  doc.activeElement = inPanel;
+  const none = focusBackTo(menu) === null;
+  Object.assign(doc, kept);
+  const menuSrc = readFileSync(new URL('../src/ui/MainMenu.ts', import.meta.url), 'utf8');
+  const opens = (menuSrc.match(/this\.focusBack = focusBackTo\(this\.main\)/g) ?? []).length;
+  const closes = /this\.focusBack\?\.\(p\);/.test(menuSrc) && /this\.focusBack\?\.\(c\.el\);/.test(menuSrc) && /this\.focusBack\?\.\(a\.el\);/.test(menuSrc);
+  check(returned && fromBody && leftAlone && none && opens === 3 && closes,
+    `main menu: closing a screen puts the focus back on the item that opened it (back ${returned && fromBody ? 'yes' : 'NO'}, another item left alone ${leftAlone ? 'yes' : 'NO'}, the panels, the creator and the armory ${opens === 3 && closes ? 'use it' : 'do not all use it'})`);
+}
+
 // On a window 860 px wide or less the creator's category strip runs sideways past the edge (at 683 px EARRINGS,
 // NECK, BACK, GEAR and SMOKES are off it), and the browser scrolls such a row only for a sideways wheel or Shift:
 // with a mouse those tabs were out of reach. The ordinary wheel moves the strip now.
