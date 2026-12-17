@@ -1043,6 +1043,25 @@ check(none === null, 'nothing near: full speed');
   check(rule && followed && left && used, `online screens: a redraw keeps the focus on the same row's control (rule ${rule ? 'holds' : 'broken'}, a redrawn list ${followed ? 'hands it on' : 'drops it'}, the lobby, the open games and the host form ${used ? 'use it' : 'do not all use it'})`);
 }
 
+// The same in the menu's own panels: a settings row, the settings tabs, the gunsmith (a gun, a fitting, an option,
+// a label on the gun), the loadout's CARRY button and the survivor screen's chips and swatches are all built again
+// on a press. Measured on the menu page: after 11 of 14 presses focus was on the page body, so a controller's
+// highlight was gone after every choice. Each redraw hands the focus on now.
+{
+  const src = (f: string) => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8');
+  const settingsSrc = src('SettingsPanel.ts'), smith = src('GunsmithPanel.ts'), loadout = src('LoadoutPanel.ts'), creator = src('CharacterCreator.ts');
+  const rows = /const render = \(\) => keepFocus\(wrap, \(\) => \{\n\s*wrap\.replaceChildren\(/.test(settingsSrc) && /keepFocus\(this\.tabs, \(\) => this\.tabs\.replaceChildren\(/.test(settingsSrc);
+  const guns = /\n {2}render\(\): void \{\n\s*keepFocus\(this\.el, \(\) => this\.draw\(\)\);\n {2}\}/.test(smith)
+    && /class: 'tabs gs-weapons', role: 'tablist', 'data-focus': 'guns'/.test(smith) && /class: 'gs-slots', 'data-focus': 'fittings'/.test(smith) && /class: 'gs-options', 'data-focus': 'options'/.test(smith)
+    // A label over the gun is hidden until the stage places it: it takes the focus back then.
+    && /if \(el === document\.activeElement\) this\.refocus = s;\n\s*this\.labels\.replaceChildren\(\);/.test(smith)
+    && /el\.style\.display = '';\n[^\n]*\n\s*if \(this\.refocus === slot\) \{\n\s*this\.refocus = null;\n\s*el\.focus\(/.test(smith);
+  const carry = /keepFocus\(this\.carry, \(\) => this\.carry\.replaceChildren\(/.test(loadout);
+  const looks = /keepFocus\(this\.optionsEl, \(\) => this\.optionsEl\.replaceChildren\(\.\.\.out\)\);/.test(creator)
+    && /class: 'creator-chips', 'data-focus': slot \}/.test(creator) && /class: 'creator-chips', 'data-focus': 'kits'/.test(creator) && /'data-focus': `color:\$\{key\}`/.test(creator);
+  check(rows && guns && carry && looks, `menu panels: a press keeps the focus (settings rows and tabs ${rows ? 'yes' : 'NO'}, gunsmith ${guns ? 'yes' : 'NO'}, loadout carry ${carry ? 'yes' : 'NO'}, survivor screen ${looks ? 'yes' : 'NO'})`);
+}
+
 // On a window 860 px wide or less the creator's category strip runs sideways past the edge (at 683 px EARRINGS,
 // NECK, BACK, GEAR and SMOKES are off it), and the browser scrolls such a row only for a sideways wheel or Shift:
 // with a mouse those tabs were out of reach. The ordinary wheel moves the strip now.

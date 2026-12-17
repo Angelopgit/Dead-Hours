@@ -3,7 +3,7 @@ import {
   APPEARANCE_ITEMS, DEFAULT_APPEARANCE, DEFAULT_FEMALE_APPEARANCE, OUTFIT_KITS, PALETTES, PALETTE_LABELS, SHAPE_LABELS, SHAPE_STEPS, appearanceItem,
   randomAppearance, sanitizeAppearance, type Appearance, type AppearanceItem, type AppearanceSlot, type BodyType, type OutfitKit, type PaletteName, type ShapeKey,
 } from '@dead-hours/shared';
-import { h, wheelScrollsSideways } from './dom';
+import { h, keepFocus, wheelScrollsSideways } from './dom';
 import { padTurner } from './PadMenus';
 import { settings } from '../core/Settings';
 import { audio } from '../audio/AudioEngine';
@@ -217,7 +217,9 @@ export class CharacterCreator {
         out.push(this.colorSection(s.key, s.palette, s.when && title !== 'Color' ? `${s.title}: ${title}` : s.title));
       }
     }
-    this.optionsEl.replaceChildren(...out);
+    // Every chip and swatch is built again on a pick: focus stays on the one picked, in its own section (sections
+    // come and go above it). It fell back to the page, so a controller's highlight vanished after every pick.
+    keepFocus(this.optionsEl, () => this.optionsEl.replaceChildren(...out));
     this.optionsEl.scrollTop = scroll;
   }
 
@@ -230,12 +232,12 @@ export class CharacterCreator {
       onmouseenter: () => audio.ui('hover'),
       onclick: () => { audio.ui('click'); this.pick(slot, it); },
     }, it.label);
-    if (!groups) return [h('h4', {}, title), h('div', { class: 'creator-chips' }, ...items.map(chip))];
+    if (!groups) return [h('h4', {}, title), h('div', { class: 'creator-chips', 'data-focus': slot }, ...items.map(chip))];
     const out: HTMLElement[] = [];
     const order: (string | undefined)[] = [];
     for (const it of items) if (!order.includes(it.group)) order.push(it.group);
     for (const g of order) {
-      out.push(h('h4', {}, g ?? title), h('div', { class: 'creator-chips' }, ...items.filter((it) => it.group === g).map(chip)));
+      out.push(h('h4', {}, g ?? title), h('div', { class: 'creator-chips', 'data-focus': `${slot}:${g ?? ''}` }, ...items.filter((it) => it.group === g).map(chip)));
     }
     return out;
   }
@@ -245,7 +247,7 @@ export class CharacterCreator {
     const wears = (k: OutfitKit) => (Object.keys(k.look) as (keyof Appearance)[]).every((key) => this.a[key] === k.look[key]);
     return [
       h('h4', {}, title),
-      h('div', { class: 'creator-chips' }, ...OUTFIT_KITS.map((k) => h('button', {
+      h('div', { class: 'creator-chips', 'data-focus': 'kits' }, ...OUTFIT_KITS.map((k) => h('button', {
         class: `creator-chip ${wears(k) ? 'on' : ''}`,
         'aria-pressed': String(wears(k)),
         onmouseenter: () => audio.ui('hover'),
@@ -259,7 +261,7 @@ export class CharacterCreator {
     const colors = PALETTES[palette], labels = PALETTE_LABELS[palette];
     return h('div', { class: 'creator-colors' },
       h('h4', {}, title, h('span', { class: 'creator-color-name' }, labels[this.a[key]] ?? '')),
-      h('div', { class: 'creator-swatches', role: 'radiogroup', 'aria-label': title },
+      h('div', { class: 'creator-swatches', role: 'radiogroup', 'aria-label': title, 'data-focus': `color:${key}` },
         ...colors.map((c, i) => h('button', {
           class: `creator-swatch ${this.a[key] === i ? 'on' : ''}`,
           role: 'radio', 'aria-checked': String(this.a[key] === i), 'aria-label': labels[i], title: labels[i],

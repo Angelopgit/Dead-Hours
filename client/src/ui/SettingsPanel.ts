@@ -1,4 +1,4 @@
-import { h } from './dom';
+import { h, keepFocus } from './dom';
 import { settings, ACTION_LABELS, GRAPHICS_PRESETS, type Action, type GraphicsPreset, type SettingsData } from '../core/Settings';
 import { codeLabel, type Input } from '../core/Input';
 import {
@@ -13,7 +13,9 @@ type Tab = 'graphics' | 'audio' | 'voice' | 'controls' | 'accessibility';
 
 function seg<T extends string | number>(options: [T, string][], get: () => T, set: (v: T) => void): HTMLElement {
   const wrap = h('div', { class: 'seg' });
-  const render = () => {
+  // The row's buttons are built again on a press: focus stays on the one pressed (it fell back to the page, so a
+  // controller's highlight vanished after every choice and its next step started from the top of the panel).
+  const render = () => keepFocus(wrap, () => {
     wrap.replaceChildren(
       ...options.map(([v, label]) =>
         // aria-pressed tells a screen reader which choice is on (the highlight alone tells only the eye).
@@ -23,7 +25,7 @@ function seg<T extends string | number>(options: [T, string][], get: () => T, se
         }, label),
       ),
     );
-  };
+  });
   render();
   return wrap;
 }
@@ -131,8 +133,8 @@ export class SettingsPanel {
 
   render(): void {
     const tabs: [Tab, string][] = [['graphics', 'Graphics'], ['audio', 'Audio'], ['voice', 'Voice'], ['controls', 'Controls'], ['accessibility', 'Accessibility']];
-    this.tabs.replaceChildren(...tabs.map(([t, label]) =>
-      h('button', { class: `tab ${this.tab === t ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === t), onclick: () => { this.tab = t; audio.ui('click'); this.render(); } }, label)));
+    keepFocus(this.tabs, () => this.tabs.replaceChildren(...tabs.map(([t, label]) =>
+      h('button', { class: `tab ${this.tab === t ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === t), onclick: () => { this.tab = t; audio.ui('click'); this.render(); } }, label))));
     const content: HTMLElement[] = [];
     if (this.tab === 'graphics') {
       const presets: [GraphicsPreset, string][] = [['phone', 'Phone'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];

@@ -3,7 +3,7 @@ import {
   PRIMARY_WEAPONS, SECONDARY_WEAPONS, SLOT_LABELS, WEAPONS, defaultBuild, levelFor, owns, unlockTrack,
   type WeaponId,
 } from '@dead-hours/shared';
-import { h } from './dom';
+import { h, keepFocus } from './dom';
 import { settings } from '../core/Settings';
 import { codeLabel, inputDevice } from '../core/Input';
 import { PAD, PAD_PLAY, glyph, physicalOf } from '../core/PadLayout';
@@ -88,7 +88,7 @@ export class LoadoutPanel {
     const profile = settings.value.profile;
     const cur = isPrimary ? profile.primary : SECONDARY_WEAPONS.includes(profile.secondary as WeaponId) ? profile.secondary : 'pistol';
     const what = isPrimary ? 'PRIMARY' : 'SIDEARM';
-    this.carry.replaceChildren(
+    keepFocus(this.carry, () => this.carry.replaceChildren(
       h('span', { class: 'lbl' }, `${WEAPONS[id].name.toUpperCase()}, ${WEAPONS[id].model}`),
       h('button', {
         class: `creator-btn ${cur === id ? 'primary' : ''}`,
@@ -99,7 +99,7 @@ export class LoadoutPanel {
           this.renderCarry();
         },
       }, cur === id ? `CARRIED AS ${what}` : `CARRY AS ${what}`),
-    );
+    ));
   }
 
   /** The levels ahead and what each opens. */

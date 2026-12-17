@@ -2,7 +2,7 @@ import {
   SLOT_LABELS, WEAPONS, buildEffects, fitsOf, levelProgress, owns,
   type BuildOption, type BuildSlot, type UnlockState, type WeaponBuild, type WeaponId,
 } from '@dead-hours/shared';
-import { h } from './dom';
+import { h, keepFocus } from './dom';
 import { audio } from '../audio/AudioEngine';
 import type { Hotspot } from '../weapons/GunsmithStage';
 
@@ -46,12 +46,14 @@ export class GunsmithPanel {
   readonly labels = h('div', { class: 'gs-labels' });
   private weapon: WeaponId;
   private slot: BuildSlot = 'optic';
-  private readonly weaponTabs = h('div', { class: 'tabs gs-weapons', role: 'tablist' });
-  private readonly slotTabs = h('div', { class: 'gs-slots' });
-  private readonly list = h('div', { class: 'gs-options' });
+  private readonly weaponTabs = h('div', { class: 'tabs gs-weapons', role: 'tablist', 'data-focus': 'guns' });
+  private readonly slotTabs = h('div', { class: 'gs-slots', 'data-focus': 'fittings' });
+  private readonly list = h('div', { class: 'gs-options', 'data-focus': 'options' });
   private readonly effects = h('div', { class: 'gs-effects' });
   private readonly level = h('div', {});
   private readonly labelEls = new Map<BuildSlot, HTMLElement>();
+  /** The label that had focus when the labels were built again: it takes focus back once it is placed and shown. */
+  private refocus: BuildSlot | null = null;
   /** Shown on the next options render: a refit the game refused, a fitting in progress. */
   private note = '';
 
@@ -107,8 +109,16 @@ export class GunsmithPanel {
     this.render();
   }
 
-  /** Redraws everything (after a refit, an unlock or a level change). */
+  /**
+   * Redraws everything (after a refit, an unlock or a level change). Every button is built again, so focus is put
+   * back on the one that took the focused one's place: it fell back to the page, and after each fitting picked or
+   * fitted a controller's highlight was gone and its next step started from the top of the panel.
+   */
   render(): void {
+    keepFocus(this.el, () => this.draw());
+  }
+
+  private draw(): void {
     const u = this.unlocks();
     this.level.replaceChildren(levelBar(this.xp()));
     this.weaponTabs.replaceChildren(...this.weapons.map((id) => h('button', {
@@ -155,6 +165,7 @@ export class GunsmithPanel {
     }));
     this.showEffects(build);
     // Fitting labels over the gun.
+    for (const [s, el] of this.labelEls) if (el === document.activeElement) this.refocus = s;
     this.labels.replaceChildren();
     this.labelEls.clear();
     for (const s of slots) {
@@ -188,6 +199,10 @@ export class GunsmithPanel {
       }
       el.style.display = '';
       el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px)`;
+      if (this.refocus === slot) {
+        this.refocus = null;
+        el.focus({ preventScroll: true });
+      }
     }
   }
 }
