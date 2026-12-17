@@ -995,6 +995,54 @@ check(none === null, 'nothing near: full speed');
     `the main menu fits every desktop window height with PLAY open (${bands.map((b) => `${b.low}+: ${b.plain}/${b.holiday}`).join(', ')})`);
 }
 
+// The online screens build their buttons again: the lobby on every change in the room, the open games every 3 s, the
+// host form when Public or Private is pressed. The focused button went off the page each time, so a controller's
+// highlight vanished and its next A only picked the first control (measured with a host and a guest page: focus on
+// the page body after each). Focus goes to the control that took the old one's place, in the same row.
+{
+  const { focusHeir, keepFocus } = await import('../src/ui/dom');
+  // A lobby: the code's COPY, two players with three controls each, START. Focus on the second player's second control.
+  const lobby = ['code', 'a', 'a', 'a', 'b', 'b', 'b', 'actions'];
+  const rule = focusHeir({ group: 'b', inGroup: 1, inAll: 5 }, lobby) === 5
+    // A third player joined above them: still that player's control, not the newcomer's.
+    && focusHeir({ group: 'b', inGroup: 1, inAll: 5 }, ['code', 'a', 'a', 'a', 'c', 'c', 'c', 'b', 'b', 'b', 'actions']) === 8
+    // START under a list that grew.
+    && focusHeir({ group: 'actions', inGroup: 0, inAll: 7 }, ['code', 'a', 'a', 'a', 'c', 'c', 'c', 'b', 'b', 'b', 'actions']) === 10
+    // That player left: the same place in the list. No group: the same place. Nothing left: nothing.
+    && focusHeir({ group: 'b', inGroup: 1, inAll: 5 }, ['code', 'a', 'a', 'a', 'actions']) === 4
+    && focusHeir({ group: null, inGroup: 1, inAll: 1 }, [null, null]) === 1
+    && focusHeir({ group: null, inGroup: 0, inAll: 0 }, []) === -1;
+  // The helper itself, on stand-in elements: a list drawn again with one more row above the focused one.
+  type El = { group: string | null; isConnected: boolean; dataset: { focus?: string }; closest: () => El | null; focus: () => void };
+  const doc = (globalThis as unknown as { document: Record<string, unknown> }).document;
+  const kept = { body: doc.body, activeElement: doc.activeElement };
+  const mk = (group: string | null): El => {
+    const el: El = { group, isConnected: true, dataset: group === null ? {} : { focus: group }, closest: () => (group === null ? null : el), focus: () => { doc.activeElement = el; } };
+    return el;
+  };
+  let shown = ['a', 'b', 'actions'].map(mk);
+  const root = { contains: (e: unknown) => shown.includes(e as El), querySelectorAll: () => shown };
+  doc.activeElement = shown[1];
+  let next: El[] = [];
+  keepFocus(root as unknown as HTMLElement, () => {
+    for (const el of shown) el.isConnected = false;
+    shown = next = ['a', 'c', 'b', 'actions'].map(mk);
+    doc.activeElement = doc.body;
+  });
+  const followed = doc.activeElement === next[2];
+  // Focus elsewhere on the page is left alone.
+  doc.activeElement = doc.body;
+  keepFocus(root as unknown as HTMLElement, () => { shown = ['a', 'b'].map(mk); });
+  const left = doc.activeElement === doc.body;
+  Object.assign(doc, kept);
+  const online = readFileSync(new URL('../src/ui/OnlineMenu.ts', import.meta.url), 'utf8');
+  const used = /const draw = \(\) => keepFocus\(seg, \(\) => seg\.replaceChildren\(/.test(online) && /keepFocus\(where, \(\) => where\.replaceChildren\(/.test(online)
+    && /keepFocus\(list, \(\) => list\.replaceChildren\(/.test(online) && /class: 'room-row', 'data-focus': r\.roomId/.test(online)
+    && /keepFocus\(this\.body, \(\) => \(chat \? chat\.preserve\(draw\) : draw\(\)\)\)/.test(online)
+    && /class: 'lobby-entry', 'data-focus': p\.id/.test(online) && /class: 'actions', 'data-focus': 'actions'/.test(online);
+  check(rule && followed && left && used, `online screens: a redraw keeps the focus on the same row's control (rule ${rule ? 'holds' : 'broken'}, a redrawn list ${followed ? 'hands it on' : 'drops it'}, the lobby, the open games and the host form ${used ? 'use it' : 'do not all use it'})`);
+}
+
 // On a window 860 px wide or less the creator's category strip runs sideways past the edge (at 683 px EARRINGS,
 // NECK, BACK, GEAR and SMOKES are off it), and the browser scrolls such a row only for a sideways wheel or Shift:
 // with a mouse those tabs were out of reach. The ordinary wheel moves the strip now.

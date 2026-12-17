@@ -1,5 +1,5 @@
 import { GAME, ROOMS, SERVERS_FULL, VERSION_MISMATCH, WEAPONS, encodeAppearance, encodeLoadout, sanitizeAppearance, type BeginMsg, type LobbyMsg, type RoomListing, type WeaponId } from '@dead-hours/shared';
-import { h } from './dom';
+import { h, keepFocus } from './dom';
 import { clock } from './HUD';
 import { settings } from '../core/Settings';
 import { audio } from '../audio/AudioEngine';
@@ -140,7 +140,8 @@ export class OnlineMenu {
       try {
         const rooms = await net.api<RoomListing[]>('/api/rooms');
         if (this.disposed || this.view !== 'browse') return;
-        list.replaceChildren(...(rooms.length ? rooms.map((r) => this.roomRow(r)) : [h('p', {}, 'No open games right now. Host one and send your friends the code.')]));
+        // The list is built again every 3 s: focus stays on the same game's button.
+        keepFocus(list, () => list.replaceChildren(...(rooms.length ? rooms.map((r) => this.roomRow(r)) : [h('p', {}, 'No open games right now. Host one and send your friends the code.')])));
       } catch {
         if (!this.disposed) list.replaceChildren(h('p', {}, 'The game server can\'t be reached right now.'));
       }
@@ -154,7 +155,7 @@ export class OnlineMenu {
     const open = r.status !== 'over' && r.players < r.maxPlayers;
     const playing = r.status === 'playing';
     const state = playing ? `PLAYING${r.survived ? `, ${clock(r.survived)}` : ''}` : r.players >= r.maxPlayers ? 'FULL' : 'IN THE LOBBY';
-    return h('div', { class: 'room-row' },
+    return h('div', { class: 'room-row', 'data-focus': r.roomId },
       h('div', {}, h('b', {}, r.name.toUpperCase()), h('small', {}, `HOST ${r.host.toUpperCase()}, ${r.players}/${r.maxPlayers}, ${state}${r.hosting === 'player' ? ', HOSTED BY PLAYER' : ''}`)),
       // Only rooms that can be joined get a button.
       open ? this.button(playing ? 'DROP IN' : 'JOIN', () => void this.join(async () => (await net.client()).joinById(r.roomId, joinOptions()))) : h('span', { class: 'room-state' }, r.players >= r.maxPlayers ? 'FULL' : state),
@@ -183,10 +184,10 @@ export class OnlineMenu {
     const title = h('input', { class: 'code-input wide', type: 'text', maxlength: 32, spellcheck: 'false', value: `${name}'s safehouse`, 'aria-label': 'Game name' }) as HTMLInputElement;
     let hidden = false;
     const seg = h('div', { class: 'seg' });
-    const draw = () => seg.replaceChildren(
+    const draw = () => keepFocus(seg, () => seg.replaceChildren(
       h('button', { class: hidden ? '' : 'on', 'aria-pressed': String(!hidden), onclick: () => { hidden = false; audio.ui('click'); draw(); } }, 'Public'),
       h('button', { class: hidden ? 'on' : '', 'aria-pressed': String(hidden), onclick: () => { hidden = true; audio.ui('click'); draw(); } }, 'Private'),
-    );
+    ));
     draw();
     // Where the night runs: on the game server, or (desktop browsers) in this one.
     const can = DeviceHost.available;
@@ -194,10 +195,10 @@ export class OnlineMenu {
     const where = h('div', { class: 'seg' });
     const about = h('p', {});
     const drawWhere = () => {
-      where.replaceChildren(
+      keepFocus(where, () => where.replaceChildren(
         h('button', { class: this.onDevice ? '' : 'on', 'aria-pressed': String(!this.onDevice), onclick: () => { this.onDevice = false; audio.ui('click'); drawWhere(); } }, 'The game server'),
         h('button', { class: this.onDevice ? 'on' : '', 'aria-pressed': String(this.onDevice), onclick: () => { this.onDevice = true; audio.ui('click'); drawWhere(); } }, 'This device (beta)'),
-      );
+      ));
       about.textContent = this.onDevice
         ? `Up to ${GAME.maxPlayers} survivors. You start the night when everyone is in. The zombies are run by this device, so everyone sees the same night: keep this tab open and in front. If you leave, the night ends for everyone, and what each survivor reached is kept. Runs go on the boards marked HOSTED.`
         : `Up to ${GAME.maxPlayers} survivors. You start the night when everyone is in; the zombies are run by the server, so everyone sees the same night.`;
@@ -305,7 +306,7 @@ export class OnlineMenu {
     const players = m.players.map((p) => {
       const c = playerComms(link, p, () => this.renderLobby());
       this.comms.push(c.refresh);
-      return h('div', { class: 'lobby-entry' },
+      return h('div', { class: 'lobby-entry', 'data-focus': p.id },
         h('div', { class: 'lobby-player' },
           h('span', {}, p.name.toUpperCase()),
           h('small', {}, WEAPONS[p.primary as WeaponId]?.model ?? ''),
@@ -328,14 +329,14 @@ export class OnlineMenu {
     const underWay = m.status !== 'lobby';
     const draw = () => this.body.replaceChildren(
       h('h2', {}, m.name.toUpperCase()),
-      h('div', { class: 'code-box' }, h('span', {}, m.private ? 'PRIVATE JOIN CODE' : 'JOIN CODE'), codeEl, copy),
+      h('div', { class: 'code-box', 'data-focus': 'code' }, h('span', {}, m.private ? 'PRIVATE JOIN CODE' : 'JOIN CODE'), codeEl, copy),
       ...(hosted ? [h('p', { class: 'lobby-hint hosted-by' }, h('b', {}, 'HOSTED BY PLAYER'), link.isHost
         ? cantHost ? ' This device can\'t run a night itself. Leave and host a game on the server instead.' : ' The night runs on this device (beta). Keep this tab open and in front while it plays.'
         : ` The night runs on ${hostName}'s device (beta). If they leave, it ends for everyone.`)] : []),
       ...(clock ? [clock] : []),
       h('h3', {}, `Survivors ${m.players.length}/${GAME.maxPlayers}`),
       h('div', { class: 'lobby-list' }, ...players),
-      ...(underWay ? [] : [h('div', { class: 'actions' },
+      ...(underWay ? [] : [h('div', { class: 'actions', 'data-focus': 'actions' },
         link.isHost
           ? cantHost ? h('span', { class: 'room-state' }, 'CAN\'T HOST HERE') : this.button(waiting ? `START ANYWAY (${waiting} NOT READY)` : 'START THE NIGHT', () => link.start(), 'btn primary')
           : this.button(me?.ready ? 'NOT READY' : 'READY', () => link.setReady(!me?.ready), 'btn primary'),
@@ -346,8 +347,10 @@ export class OnlineMenu {
       h('h3', {}, 'Chat'),
       ...(this.chatBox ? [this.chatBox.el] : []),
     );
-    if (this.chatBox) this.chatBox.preserve(draw);
-    else draw();
+    // Drawn again on every change in the room (someone joins, readies, a chip is pressed): focus stays on the same
+    // player's control, or on the button under the list.
+    const chat = this.chatBox;
+    keepFocus(this.body, () => (chat ? chat.preserve(draw) : draw()));
   }
 
   private dropComms(): void {

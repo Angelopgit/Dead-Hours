@@ -67,3 +67,45 @@ export function wheelScrollsSideways(row: HTMLElement): void {
     e.preventDefault();
   }, { passive: false });
 }
+
+const CONTROLS = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Which of the controls drawn again takes over the focus of one that was replaced: the control at the same place in
+ * its own group (a row marked `data-focus`: a player, a game, the buttons under a list), so rows coming and going
+ * above it don't move the focus to somebody else's button. With no group, or the group gone, the same place in the
+ * whole list. -1 when nothing is left to focus.
+ */
+export function focusHeir(was: { group: string | null; inGroup: number; inAll: number }, now: readonly (string | null)[]): number {
+  if (was.group !== null) {
+    const own = now.flatMap((g, i) => (g === was.group ? [i] : []));
+    if (own.length) return own[Math.min(Math.max(0, was.inGroup), own.length - 1)];
+  }
+  return now.length ? Math.min(Math.max(0, was.inAll), now.length - 1) : -1;
+}
+
+/**
+ * Runs a redraw that replaces the controls under `root`, keeping keyboard and controller focus. A list that builds
+ * its buttons again (the lobby on every change in the room, the open games every 3 s, a pressed Public or Private)
+ * took the focused button off the page, so focus fell back to the page: a controller's highlight vanished, its next
+ * A only picked the first control again, and Tab started over from the top.
+ */
+export function keepFocus(root: HTMLElement, redraw: () => void): void {
+  const held = document.activeElement as HTMLElement | null;
+  if (!held || held === document.body || !root.contains(held)) {
+    redraw();
+    return;
+  }
+  const groupOf = (el: Element) => el.closest<HTMLElement>('[data-focus]')?.dataset.focus ?? null;
+  const group = groupOf(held);
+  const before = [...root.querySelectorAll<HTMLElement>(CONTROLS)];
+  const was = { group, inGroup: before.filter((el) => groupOf(el) === group).indexOf(held), inAll: before.indexOf(held) };
+  redraw();
+  if (held.isConnected) {
+    // Moved, not replaced (the chat box): moving a focused box drops its focus too.
+    if (document.activeElement !== held) held.focus({ preventScroll: true });
+    return;
+  }
+  const after = [...root.querySelectorAll<HTMLElement>(CONTROLS)];
+  after[focusHeir(was, after.map(groupOf))]?.focus({ preventScroll: true });
+}
