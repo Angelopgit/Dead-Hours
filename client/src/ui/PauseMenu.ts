@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { h, panelCoversMenu } from './dom';
+import { focusBackTo, h, panelCoversMenu } from './dom';
 import { SettingsPanel } from './SettingsPanel';
 import { audio } from '../audio/AudioEngine';
 import type { Input } from '../core/Input';
@@ -18,6 +18,11 @@ export class PauseMenu {
   private panel: HTMLElement | null = null;
   private readonly main: HTMLElement;
   private refresh: ReturnType<typeof setInterval> | null = null;
+  /**
+   * Hands the focus back to the item that opened the panel now showing. A controller's highlight is the focus: with
+   * the panel gone it was on nothing, and the next step of the stick started again from RESUME.
+   */
+  private focusBack: ((closing: HTMLElement) => void) | null = null;
   /** Whether the open panel stands over the menu's words (the menu is hidden while it does). */
   private covered = false;
   private readonly sizes = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.coverMenu()) : null;
@@ -66,6 +71,7 @@ export class PauseMenu {
     const link = this.link;
     if (!link) return;
     this.closeSettings();
+    this.focusBack = focusBackTo(this.main);
     const list = h('div', { class: 'lobby-list' });
     const draw = () => {
       const rows = (link.lobby?.players ?? []).map((p) => {
@@ -88,6 +94,7 @@ export class PauseMenu {
 
   private openSettings(): void {
     this.closeSettings();
+    this.focusBack = focusBackTo(this.main);
     this.panel = new SettingsPanel(this.input, () => this.closeSettings()).el;
     this.showPanel();
   }
@@ -125,8 +132,12 @@ export class PauseMenu {
   closeSettings(): void {
     if (this.refresh) clearInterval(this.refresh);
     this.refresh = null;
-    if (this.panel) this.sizes?.unobserve(this.panel);
-    this.panel?.remove();
+    if (this.panel) {
+      this.sizes?.unobserve(this.panel);
+      this.focusBack?.(this.panel);
+      this.panel.remove();
+    }
+    this.focusBack = null;
     this.panel = null;
     this.covered = false;
     gsap.killTweensOf(this.main);

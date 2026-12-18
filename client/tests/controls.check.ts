@@ -1096,6 +1096,13 @@ check(none === null, 'nothing near: full speed');
   const closes = /this\.focusBack\?\.\(p\);/.test(menuSrc) && /this\.focusBack\?\.\(c\.el\);/.test(menuSrc) && /this\.focusBack\?\.\(a\.el\);/.test(menuSrc);
   check(returned && fromBody && leftAlone && none && opens === 3 && closes,
     `main menu: closing a screen puts the focus back on the item that opened it (back ${returned && fromBody ? 'yes' : 'NO'}, another item left alone ${leftAlone ? 'yes' : 'NO'}, the panels, the creator and the armory ${opens === 3 && closes ? 'use it' : 'do not all use it'})`);
+  // The pause menu's SETTINGS and PLAYERS panels closed the same way: in a night the highlight was on nothing after
+  // Escape or CLOSE, with the menu's five items still up.
+  const pauseSrc = readFileSync(new URL('../src/ui/PauseMenu.ts', import.meta.url), 'utf8');
+  const pauseOpens = (pauseSrc.match(/this\.closeSettings\(\);\n\s*this\.focusBack = focusBackTo\(this\.main\);/g) ?? []).length;
+  const pauseCloses = /this\.focusBack\?\.\(this\.panel\);\n\s*this\.panel\.remove\(\);/.test(pauseSrc);
+  check(pauseOpens === 2 && pauseCloses,
+    `pause menu: closing SETTINGS or PLAYERS puts the focus back on the item that opened it (${pauseOpens} of 2 panels note the item, handed back before the panel goes ${pauseCloses ? 'yes' : 'NO'})`);
 }
 
 // On a window 860 px wide or less the creator's category strip runs sideways past the edge (at 683 px EARRINGS,
