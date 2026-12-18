@@ -1103,6 +1103,13 @@ check(none === null, 'nothing near: full speed');
   const pauseCloses = /this\.focusBack\?\.\(this\.panel\);\n\s*this\.panel\.remove\(\);/.test(pauseSrc);
   check(pauseOpens === 2 && pauseCloses,
     `pause menu: closing SETTINGS or PLAYERS puts the focus back on the item that opened it (${pauseOpens} of 2 panels note the item, handed back before the panel goes ${pauseCloses ? 'yes' : 'NO'})`);
+  // The weapon table's GUNSMITH button takes the table off the page and the workbench puts it back: the highlight
+  // was on nothing after ◂ WEAPONS or Escape, and the stick's next step started from CLOSE.
+  const nightSrc = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const benchNotes = /const back = bench && this\.table \? focusBackTo\(this\.table\.el\) : null;\n\s*if \(bench\) this\.table\?\.el\.remove\(\);/.test(nightSrc);
+  const benchBack = /this\.ui\.append\(this\.table\.el\);\n\s*s\.back\?\.\(s\.el\);/.test(nightSrc);
+  check(benchNotes && benchBack,
+    `weapon table: back from the workbench the focus is on the button that opened it (noted before the table goes ${benchNotes ? 'yes' : 'NO'}, handed back once it is on the page again ${benchBack ? 'yes' : 'NO'})`);
 }
 
 // On a window 860 px wide or less the creator's category strip runs sideways past the edge (at 683 px EARRINGS,

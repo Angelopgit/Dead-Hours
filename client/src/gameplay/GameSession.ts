@@ -64,7 +64,7 @@ import { GunsmithStage } from '../weapons/GunsmithStage';
 import { audio, type EngineSound } from '../audio/AudioEngine';
 import { ChestLamp, flashlight, type Beam } from './Flashlight';
 import { Acoustics } from '../audio/Acoustics';
-import { h } from '../ui/dom';
+import { focusBackTo, h } from '../ui/dom';
 import type { LightField } from '../lighting/LightField';
 import { DynamicProbe } from '../lighting/Probes';
 import { GRASS_TRAMPLERS, trampleGrass, type GrassFoot } from '../environment/Grass';
@@ -86,6 +86,8 @@ interface Smith {
   bench: boolean;
   /** Lets go of the controller's right stick (which turns the gun while it is up). */
   offTurn: () => void;
+  /** Hands the focus back to the weapon table's button that opened the workbench (a controller's highlight). */
+  back: ((closing: HTMLElement) => void) | null;
 }
 
 /** Name of the map area containing a point (areas are ordered most specific first). */
@@ -1009,6 +1011,8 @@ export class GameSession {
     const a = this.me.arsenal;
     const guns = [a.primary.id, a.secondary.id].filter(buildable);
     if (!guns.length) return;
+    // Noted before the table goes: a control taken off the page loses the focus.
+    const back = bench && this.table ? focusBackTo(this.table.el) : null;
     if (bench) this.table?.el.remove();
     else {
       this.phase = 'gunsmith';
@@ -1051,7 +1055,7 @@ export class GameSession {
       ),
     );
     const offTurn = padTurner({ el: () => el, turn: (dx, dy) => { stage.turnBy(dx, dy); return true; } });
-    this.smith = { stage, panel, el, bench, offTurn };
+    this.smith = { stage, panel, el, bench, offTurn, back };
     this.ui.append(el);
     gsap.fromTo(el.querySelector('.gunsmith-panel'), { opacity: 0, x: 24 }, { opacity: 1, x: 0, duration: 0.35, ease: 'power3.out', clearProps: 'transform' });
     audio.ui('click');
@@ -1083,6 +1087,7 @@ export class GameSession {
         // The workbench may have changed a fitting: the cards say what the guns hold now.
         this.table.refresh();
         this.ui.append(this.table.el);
+        s.back?.(s.el);
       }
       return;
     }
