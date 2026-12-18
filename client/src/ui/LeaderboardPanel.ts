@@ -1,4 +1,4 @@
-import { h } from './dom';
+import { h, keepFocus } from './dom';
 import { clock, longClock } from './clock';
 import { audio } from '../audio/AudioEngine';
 import { net } from '../network/Net';
@@ -63,7 +63,8 @@ export class LeaderboardPanel {
       class: `tab ${this.tab === id ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === id),
       onclick: () => { audio.ui('click'); this.tab = id; this.render(); },
     }, label);
-    this.tabs.replaceChildren(tab('survival', 'Longest survival'), tab('kills', 'Most kills'), tab('you', 'Your survivor'));
+    // The three tabs are built again on every press (and when the boards arrive): the pressed one keeps the focus.
+    keepFocus(this.tabs, () => this.tabs.replaceChildren(tab('survival', 'Longest survival'), tab('kills', 'Most kills'), tab('you', 'Your survivor')));
     if (this.tab === 'you') this.renderYou();
     else this.renderBoard(this.tab);
   }

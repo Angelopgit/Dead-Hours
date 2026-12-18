@@ -1060,6 +1060,9 @@ check(none === null, 'nothing near: full speed');
   const looks = /keepFocus\(this\.optionsEl, \(\) => this\.optionsEl\.replaceChildren\(\.\.\.out\)\);/.test(creator)
     && /class: 'creator-chips', 'data-focus': slot \}/.test(creator) && /class: 'creator-chips', 'data-focus': 'kits'/.test(creator) && /'data-focus': `color:\$\{key\}`/.test(creator);
   check(rows && guns && carry && looks, `menu panels: a press keeps the focus (settings rows and tabs ${rows ? 'yes' : 'NO'}, gunsmith ${guns ? 'yes' : 'NO'}, loadout carry ${carry ? 'yes' : 'NO'}, survivor screen ${looks ? 'yes' : 'NO'})`);
+  // The leaderboards' three tabs too (measured with the local server: focus on the page body after each tab press).
+  const boardTabs = /keepFocus\(this\.tabs, \(\) => this\.tabs\.replaceChildren\(tab\('survival'/.test(src('LeaderboardPanel.ts'));
+  check(boardTabs, `leaderboards: a pressed tab keeps the focus (${boardTabs ? 'yes' : 'NO'})`);
 }
 
 // A screen opened from the main menu (settings, credits, the loadout, the survivor screen) took the focus off the
