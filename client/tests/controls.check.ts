@@ -1070,6 +1070,13 @@ check(none === null, 'nothing near: full speed');
   // The leaderboards' three tabs too (measured with the local server: focus on the page body after each tab press).
   const boardTabs = /keepFocus\(this\.tabs, \(\) => this\.tabs\.replaceChildren\(tab\('survival'/.test(src('LeaderboardPanel.ts'));
   check(boardTabs, `leaderboards: a pressed tab keeps the focus (${boardTabs ? 'yes' : 'NO'})`);
+  // USE KEY with a key that is taken changes the account, and the tab is drawn again for it: the answer (SURVIVOR
+  // LOADED, NO SURVIVOR SAVED UNDER THAT KEY YET) was written on the line the redraw had thrown away. Measured with
+  // the local server: the line read LOADING… and then nothing. One line is kept for the panel's life now.
+  const boardSrc = src('LeaderboardPanel.ts');
+  const keyNote = /private readonly keyNote = h\('p', \{ class: 'board-note', role: 'status' \}\);/.test(boardSrc) && /const note = this\.keyNote;/.test(boardSrc)
+    && !/const note = h\('p'/.test(boardSrc) && /else \{\n\s*this\.keyNote\.textContent = '';\n\s*this\.renderBoard\(this\.tab\);/.test(boardSrc);
+  check(keyNote, `leaderboards: the line under the player key box outlives a redraw of the tab, and is cleared on the other tabs (${keyNote ? 'yes' : 'NO'})`);
 }
 
 // A screen opened from the main menu (settings, credits, the loadout, the survivor screen) took the focus off the

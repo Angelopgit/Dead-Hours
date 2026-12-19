@@ -29,6 +29,12 @@ export class LeaderboardPanel {
   private boards: { survival: BoardEntry[]; kills: BoardEntry[] } | null = null;
   private failed = false;
   private providers: Provider[] | null = null;
+  /**
+   * What USE KEY or COPY came to, under the player key box. One line kept for the panel's life: a key that is taken
+   * changes the account, the tab is drawn again for it, and the answer was then written on the line just thrown away
+   * (it read LOADING… and went empty; SURVIVOR LOADED and NO SURVIVOR SAVED UNDER THAT KEY YET were never seen).
+   */
+  private readonly keyNote = h('p', { class: 'board-note', role: 'status' });
   private readonly off: () => void;
 
   constructor(onClose: () => void, private tab: Tab = 'survival') {
@@ -66,7 +72,10 @@ export class LeaderboardPanel {
     // The three tabs are built again on every press (and when the boards arrive): the pressed one keeps the focus.
     keepFocus(this.tabs, () => this.tabs.replaceChildren(tab('survival', 'Longest survival'), tab('kills', 'Most kills'), tab('you', 'Your survivor')));
     if (this.tab === 'you') this.renderYou();
-    else this.renderBoard(this.tab);
+    else {
+      this.keyNote.textContent = '';
+      this.renderBoard(this.tab);
+    }
   }
 
   private renderBoard(kind: 'survival' | 'kills'): void {
@@ -95,7 +104,7 @@ export class LeaderboardPanel {
     const p = account.profile;
     const stat = (label: string, v: string) => h('div', {}, label, h('b', {}, v));
     const keyInput = h('input', { class: 'code-input wide', type: 'text', spellcheck: 'false', placeholder: 'PASTE A PLAYER KEY', 'aria-label': 'Player key' }) as HTMLInputElement;
-    const note = h('p', { class: 'board-note' });
+    const note = this.keyNote;
     const use = h('button', {
       class: 'btn',
       onclick: async () => {
