@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { focusBackTo, h, panelCoversMenu } from './dom';
+import { focusBackTo, h, keepFocus, panelCoversMenu } from './dom';
 import { SettingsPanel } from './SettingsPanel';
 import { audio } from '../audio/AudioEngine';
 import type { Input } from '../core/Input';
@@ -76,9 +76,10 @@ export class PauseMenu {
     const draw = () => {
       const rows = (link.lobby?.players ?? []).map((p) => {
         const c = playerComms(link, p, draw);
-        return { el: h('div', { class: 'lobby-entry' }, h('div', { class: 'lobby-player' }, h('span', {}, p.name.toUpperCase()), p.id === link.id ? h('em', { class: 'dim' }, 'YOU') : null), c.el), refresh: c.refresh };
+        return { el: h('div', { class: 'lobby-entry', 'data-focus': p.id }, h('div', { class: 'lobby-player' }, h('span', {}, p.name.toUpperCase()), p.id === link.id ? h('em', { class: 'dim' }, 'YOU') : null), c.el), refresh: c.refresh };
       });
-      list.replaceChildren(...rows.map((r) => r.el));
+      // A pressed chip (MUTE, HIDE CHAT, BLOCK) builds every row again: the chip in its place keeps the focus.
+      keepFocus(list, () => list.replaceChildren(...rows.map((r) => r.el)));
       if (this.refresh) clearInterval(this.refresh);
       this.refresh = setInterval(() => rows.forEach((r) => r.refresh()), 150);
     };

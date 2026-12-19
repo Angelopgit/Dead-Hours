@@ -1106,6 +1106,10 @@ check(none === null, 'nothing near: full speed');
   const pauseCloses = /this\.focusBack\?\.\(this\.panel\);\n\s*this\.panel\.remove\(\);/.test(pauseSrc);
   check(pauseOpens === 2 && pauseCloses,
     `pause menu: closing SETTINGS or PLAYERS puts the focus back on the item that opened it (${pauseOpens} of 2 panels note the item, handed back before the panel goes ${pauseCloses ? 'yes' : 'NO'})`);
+  // PLAYERS builds every row again when a chip is pressed (measured in an online night: focus on the page body
+  // after MUTE, HIDE CHAT and BLOCK). The lobby's list already kept it.
+  const chips = /class: 'lobby-entry', 'data-focus': p\.id \}/.test(pauseSrc) && /keepFocus\(list, \(\) => list\.replaceChildren\(\.\.\.rows\.map\(\(r\) => r\.el\)\)\);/.test(pauseSrc);
+  check(chips, `pause menu: a pressed chip in PLAYERS keeps the focus, in its own player's row (${chips ? 'yes' : 'NO'})`);
   // The weapon table's GUNSMITH button takes the table off the page and the workbench puts it back: the highlight
   // was on nothing after ◂ WEAPONS or Escape, and the stick's next step started from CLOSE.
   const nightSrc = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
