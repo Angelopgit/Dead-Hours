@@ -1184,3 +1184,7 @@ body:not(.touch-play) .gs-layer > .gunsmith-panel { transform: translateY(max(-5
    wide) and its foot covers the number. As under a pause menu panel, the health panel hides in a window too small
    for both; a hit closes the gunsmith, so the number cannot change unseen. */
 @media (max-width: 880px) { body:not(.touch-play) #ui-root:has(> .gs-layer) .vitals { visibility: hidden; } }
+/* Tonight's goals (3vw in, 12em wide in a narrow window) reach under the panel's left edge as well, in a window under
+   (560px + 12em) / 0.94 wide: 775 px at UI scale 1 and 846 px at 1.4, where 43 px of the card were covered at 800x600.
+   The card hides with the health panel. */
+@media (max-width: 880px) { body:not(.touch-play) #ui-root:has(> .gs-layer) .goals { visibility: hidden; } }

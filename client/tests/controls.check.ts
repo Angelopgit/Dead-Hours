@@ -952,6 +952,13 @@ check(none === null, 'nothing near: full speed');
       const under = Number(/\n@media \(max-width: (\d+)px\) \{ body:not\(\.touch-play\) #ui-root:has\(> \.gs-layer\) \.vitals \{ visibility: hidden; \} \}/.exec(css)?.[1] ?? NaN);
       const meet = smithW / (1 - smith / 100 - 0.03 - 0.3);
       check(under >= meet && under < meet + 40, `the health panel hides under the gunsmith's panel in a window too small for both (they meet under ${Math.round(meet)} px, hidden under ${under} px)`);
+      // Tonight's goals stay up too, 3vw in and 12em wide in a narrow window: at 800x600 and UI scale 1.4 the panel
+      // stood over 43 px of the card. It hides wherever the two can meet, at the largest UI scale the slider gives.
+      const goalsEm = Number(/\n\.goals \{ position: absolute; left: 3vw; [^}]*width: min\(19em, 30vw, max\((\d+)em, /.exec(css)?.[1] ?? NaN);
+      const scaleMax = Number(/row\('UI scale', slider\([\d.]+, ([\d.]+),/.exec(readFileSync(new URL('../src/ui/SettingsPanel.ts', import.meta.url), 'utf8'))?.[1] ?? NaN);
+      const goalsUnder = Number(/\n@media \(max-width: (\d+)px\) \{ body:not\(\.touch-play\) #ui-root:has\(> \.gs-layer\) \.goals \{ visibility: hidden; \} \}/.exec(css)?.[1] ?? NaN);
+      const goalsMeet = (smithW + goalsEm * 14 * scaleMax) / (1 - smith / 100 - 0.03);
+      check(goalsUnder >= goalsMeet && goalsUnder < goalsMeet + 40, `tonight's goals hide under the gunsmith's panel in a window too narrow for both (at UI scale ${scaleMax} they meet under ${Math.round(goalsMeet)} px, hidden under ${goalsUnder} px)`);
     }
   }
   // Online the night is not blurred behind the menu, and a panel was 6% see-through: the timer and the prompt
