@@ -129,20 +129,35 @@ export class SettingsPanel {
   }
 
   private g = <K extends keyof SettingsData['graphics']>(k: K) => () => settings.value.graphics[k];
-  private setG = <K extends keyof SettingsData['graphics']>(k: K) => (v: SettingsData['graphics'][K]) => settings.update((s) => { s.graphics[k] = v; });
+  private setG = <K extends keyof SettingsData['graphics']>(k: K) => (v: SettingsData['graphics'][K]) => {
+    settings.update((s) => { s.graphics[k] = v; });
+    this.markPreset?.();
+  };
+  /**
+   * Lights the Preset row's button the graphics settings match now, or none. The row was only drawn with the tab:
+   * with Low picked and Film grain then turned on, Low stayed lit over settings that were no longer that preset.
+   */
+  private markPreset: (() => void) | null = null;
 
   render(): void {
     const tabs: [Tab, string][] = [['graphics', 'Graphics'], ['audio', 'Audio'], ['voice', 'Voice'], ['controls', 'Controls'], ['accessibility', 'Accessibility']];
     keepFocus(this.tabs, () => this.tabs.replaceChildren(...tabs.map(([t, label]) =>
       h('button', { class: `tab ${this.tab === t ? 'active' : ''}`, role: 'tab', 'aria-selected': String(this.tab === t), onclick: () => { this.tab = t; audio.ui('click'); this.render(); } }, label))));
     const content: HTMLElement[] = [];
+    this.markPreset = null;
     if (this.tab === 'graphics') {
       const presets: [GraphicsPreset, string][] = [['phone', 'Phone'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+      const presetButtons = presets.map(([p, label]) => h('button', {
+        class: matchesPreset(p) ? 'on' : '', 'aria-pressed': String(matchesPreset(p)),
+        onclick: () => { settings.applyPreset(p); audio.ui('click'); this.render(); },
+      }, label));
+      this.markPreset = () => presets.forEach(([p], i) => {
+        const on = matchesPreset(p);
+        presetButtons[i].classList.toggle('on', on);
+        presetButtons[i].setAttribute('aria-pressed', String(on));
+      });
       content.push(
-        row('Preset', h('div', { class: 'seg' }, ...presets.map(([p, label]) => h('button', {
-          class: matchesPreset(p) ? 'on' : '', 'aria-pressed': String(matchesPreset(p)),
-          onclick: () => { settings.applyPreset(p); audio.ui('click'); this.render(); },
-        }, label))), 'Phone favors a steady 30 FPS on mobile GPUs'),
+        row('Preset', h('div', { class: 'seg' }, ...presetButtons), 'Phone favors a steady 30 FPS on mobile GPUs'),
         row('Resolution scale', slider(0.5, 1, 0.05, this.g('resolutionScale'), this.setG('resolutionScale'), pct)),
         row('Adaptive resolution', toggle(this.g('adaptiveResolution'), this.setG('adaptiveResolution')), 'Lowers render scale when FPS drops'),
         row('Shadow quality', seg([['off', 'Off'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], this.g('shadows'), this.setG('shadows'))),

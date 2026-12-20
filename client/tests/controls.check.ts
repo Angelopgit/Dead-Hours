@@ -1072,6 +1072,14 @@ check(none === null, 'nothing near: full speed');
   const markMoves = /this\.markThreshold = \(db\) => \{ mark\.style\.left = at\(db\); \};/.test(settingsSrc)
     && /row\('Activation level', slider\(-70, -20, 1, this\.v\('threshold'\), \(x\) => \{ this\.setV\('threshold'\)\(x\); this\.markThreshold\?\.\(x\); \}/.test(settingsSrc);
   check(markMoves, `voice settings: the mark on the mic bar follows the Activation level slider with no mic test running (${markMoves ? 'yes' : 'NO'})`);
+  // Graphics settings: the Preset row lit the preset picked and kept it lit after a single setting left it (Low
+  // picked, Film grain turned on or Render distance moved: Low still lit, measured). Every graphics setter marks the
+  // row again; the buttons take their state from the settings, so the preset lights again when they match once more.
+  const presetMarked = /private setG = [^\n]*=> \{\n\s*settings\.update\(\(s\) => \{ s\.graphics\[k\] = v; \}\);\n\s*this\.markPreset\?\.\(\);\n\s*\};/.test(settingsSrc)
+    && /this\.markPreset = \(\) => presets\.forEach\(\(\[p\], i\) => \{\n\s*const on = matchesPreset\(p\);\n\s*presetButtons\[i\]\.classList\.toggle\('on', on\);\n\s*presetButtons\[i\]\.setAttribute\('aria-pressed', String\(on\)\);/.test(settingsSrc)
+    // (No row of the tab writes a graphics setting past that setter.)
+    && (settingsSrc.match(/s\.graphics\b/g) ?? []).length === 1;
+  check(presetMarked, `graphics settings: the Preset row is marked again after every single setting (${presetMarked ? 'yes' : 'NO'})`);
   // The leaderboards' three tabs too (measured with the local server: focus on the page body after each tab press).
   const boardTabs = /keepFocus\(this\.tabs, \(\) => this\.tabs\.replaceChildren\(tab\('survival'/.test(src('LeaderboardPanel.ts'));
   check(boardTabs, `leaderboards: a pressed tab keeps the focus (${boardTabs ? 'yes' : 'NO'})`);
