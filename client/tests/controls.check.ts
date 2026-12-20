@@ -1067,6 +1067,11 @@ check(none === null, 'nothing near: full speed');
   const looks = /keepFocus\(this\.optionsEl, \(\) => this\.optionsEl\.replaceChildren\(\.\.\.out\)\);/.test(creator)
     && /class: 'creator-chips', 'data-focus': slot \}/.test(creator) && /class: 'creator-chips', 'data-focus': 'kits'/.test(creator) && /'data-focus': `color:\$\{key\}`/.test(creator);
   check(rows && guns && carry && looks, `menu panels: a press keeps the focus (settings rows and tabs ${rows ? 'yes' : 'NO'}, gunsmith ${guns ? 'yes' : 'NO'}, loadout carry ${carry ? 'yes' : 'NO'}, survivor screen ${looks ? 'yes' : 'NO'})`);
+  // Voice settings: the orange mark on the Mic level bar is the Activation level, but only the mic test's loop moved
+  // it. Measured with no test on: the slider at -25 dB and at -65 dB, the mark still at 40% (-48 dB) both times.
+  const markMoves = /this\.markThreshold = \(db\) => \{ mark\.style\.left = at\(db\); \};/.test(settingsSrc)
+    && /row\('Activation level', slider\(-70, -20, 1, this\.v\('threshold'\), \(x\) => \{ this\.setV\('threshold'\)\(x\); this\.markThreshold\?\.\(x\); \}/.test(settingsSrc);
+  check(markMoves, `voice settings: the mark on the mic bar follows the Activation level slider with no mic test running (${markMoves ? 'yes' : 'NO'})`);
   // The leaderboards' three tabs too (measured with the local server: focus on the page body after each tab press).
   const boardTabs = /keepFocus\(this\.tabs, \(\) => this\.tabs\.replaceChildren\(tab\('survival'/.test(src('LeaderboardPanel.ts'));
   check(boardTabs, `leaderboards: a pressed tab keeps the focus (${boardTabs ? 'yes' : 'NO'})`);

@@ -218,7 +218,7 @@ export class SettingsPanel {
       row('Text chat', this.bindingControl('chat')),
       row('Microphone', this.deviceSelect()),
       row('Mic level', this.micMeter(), settings.value.voice.mode === 'vad' ? 'Speak: the bar turns green where voice activation opens' : 'Speak to see your level'),
-      row('Activation level', slider(-70, -20, 1, this.v('threshold'), this.setV('threshold'), (x) => `${x} dB`), 'Voice activation sends above this level'),
+      row('Activation level', slider(-70, -20, 1, this.v('threshold'), (x) => { this.setV('threshold')(x); this.markThreshold?.(x); }, (x) => `${x} dB`), 'Voice activation sends above this level'),
       row('Echo cancellation', toggle(this.v('echoCancellation'), this.setV('echoCancellation')), 'Headphones still work best'),
       row('Noise suppression', toggle(this.v('noiseSuppression'), this.setV('noiseSuppression'))),
       row('Automatic gain', toggle(this.v('autoGainControl'), this.setV('autoGainControl'))),
@@ -252,6 +252,11 @@ export class SettingsPanel {
   }
 
   private refillDevices: (() => Promise<void>) | null = null;
+  /**
+   * Moves the mark on the Mic level bar to the Activation level. The bar's own loop only runs during a mic test, so
+   * with no test on the slider below it moved and the mark stayed where the tab had opened it.
+   */
+  private markThreshold: ((db: number) => void) | null = null;
 
   /** Live microphone level against the activation level (stops when the panel closes). */
   private micMeter(): HTMLElement {
@@ -263,6 +268,7 @@ export class SettingsPanel {
     const wrap = h('div', { class: 'mic-test' }, bar, out, btn);
     const at = (db: number) => `${Math.min(100, Math.max(0, ((db + 80) / 80) * 100))}%`;
     let test: MicTest | null = null;
+    this.markThreshold = (db) => { mark.style.left = at(db); };
     const stop = () => {
       test?.stop();
       test = null;
