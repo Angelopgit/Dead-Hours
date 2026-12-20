@@ -272,6 +272,9 @@ export class SettingsPanel {
    * with no test on the slider below it moved and the mark stayed where the tab had opened it.
    */
   private markThreshold: ((db: number) => void) | null = null;
+  /** The running mic test and the newest meter drawn for it: the test outlives a redraw of the voice tab. */
+  private micTest: MicTest | null = null;
+  private meter: HTMLElement | null = null;
 
   /** Live microphone level against the activation level (stops when the panel closes). */
   private micMeter(): HTMLElement {
@@ -282,20 +285,22 @@ export class SettingsPanel {
     const btn = h('button', { class: 'btn' }, 'TEST MIC');
     const wrap = h('div', { class: 'mic-test' }, bar, out, btn);
     const at = (db: number) => `${Math.min(100, Math.max(0, ((db + 80) / 80) * 100))}%`;
-    let test: MicTest | null = null;
+    this.meter = wrap;
     this.markThreshold = (db) => { mark.style.left = at(db); };
     const stop = () => {
-      test?.stop();
-      test = null;
+      this.micTest?.stop();
+      this.micTest = null;
       btn.textContent = 'TEST MIC';
       fill.style.width = '0%';
     };
     const loop = () => {
       const threshold = settings.value.voice.threshold;
       mark.style.left = at(threshold);
+      const test = this.micTest;
       if (!test) return;
+      // Off the page: a newer meter (the tab drawn again) carries the test on, otherwise the microphone is let go.
       if (!wrap.isConnected) {
-        stop();
+        if (this.meter === wrap) stop();
         return;
       }
       if (test.state === 'on') {
@@ -308,17 +313,22 @@ export class SettingsPanel {
     };
     btn.addEventListener('click', () => {
       audio.ui('click');
-      if (test) {
+      if (this.micTest) {
         stop();
         return;
       }
       audio.unlock();
-      test = new MicTest();
+      const test = new MicTest();
+      this.micTest = test;
       btn.textContent = 'STOP';
       void test.start().then(() => this.refillDevices?.());
       loop();
     });
-    loop();
+    // A test already running (this meter replaces one that a redraw took off the page) goes on here, once this is on the page.
+    if (this.micTest) {
+      btn.textContent = 'STOP';
+      requestAnimationFrame(loop);
+    } else loop();
     return wrap;
   }
 

@@ -1072,6 +1072,13 @@ check(none === null, 'nothing near: full speed');
   const markMoves = /this\.markThreshold = \(db\) => \{ mark\.style\.left = at\(db\); \};/.test(settingsSrc)
     && /row\('Activation level', slider\(-70, -20, 1, this\.v\('threshold'\), \(x\) => \{ this\.setV\('threshold'\)\(x\); this\.markThreshold\?\.\(x\); \}/.test(settingsSrc);
   check(markMoves, `voice settings: the mark on the mic bar follows the Activation level slider with no mic test running (${markMoves ? 'yes' : 'NO'})`);
+  // A running mic test was cut off when the Voice tab was drawn again (a Transmit press, a bound key, UNBLOCK): each
+  // meter owned its test and stopped it on leaving the page. Measured with a stand-in microphone: STOP at -44 dB,
+  // then TEST MIC and no level after the Transmit press. The panel keeps the test; only the newest meter lets it go.
+  const micKept = /private micTest: MicTest \| null = null;/.test(settingsSrc) && !/let test: MicTest/.test(settingsSrc)
+    && /if \(!wrap\.isConnected\) \{\n\s*if \(this\.meter === wrap\) stop\(\);\n\s*return;\n\s*\}/.test(settingsSrc)
+    && /if \(this\.micTest\) \{\n\s*btn\.textContent = 'STOP';\n\s*requestAnimationFrame\(loop\);\n\s*\} else loop\(\);/.test(settingsSrc);
+  check(micKept, `voice settings: a running mic test goes on when the tab is drawn again, and stops when its meter leaves the page (${micKept ? 'yes' : 'NO'})`);
   // Graphics settings: the Preset row lit the preset picked and kept it lit after a single setting left it (Low
   // picked, Film grain turned on or Render distance moved: Low still lit, measured). Every graphics setter marks the
   // row again; the buttons take their state from the settings, so the preset lights again when they match once more.
