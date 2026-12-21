@@ -1097,6 +1097,16 @@ check(none === null, 'nothing near: full speed');
   const keyNote = /private readonly keyNote = h\('p', \{ class: 'board-note', role: 'status' \}\);/.test(boardSrc) && /const note = this\.keyNote;/.test(boardSrc)
     && !/const note = h\('p'/.test(boardSrc) && /else \{\n\s*this\.keyNote\.textContent = '';\n\s*this\.renderBoard\(this\.tab\);/.test(boardSrc);
   check(keyNote, `leaderboards: the line under the player key box outlives a redraw of the tab, and is cleared on the other tabs (${keyNote ? 'yes' : 'NO'})`);
+  // What that line says came from "is there a profile now", but a key nobody had played under gets this browser's
+  // survivor saved under it at once: it read SURVIVOR LOADED (measured), and with the server not answering it read
+  // NO SURVIVOR SAVED UNDER THAT KEY YET. The account says what the server had, and the line goes by that.
+  const accountSrc = readFileSync(new URL('../src/network/Account.ts', import.meta.url), 'utf8');
+  const keyAnswer = /async sync\(\): Promise<KeyAnswer> \{\n\s*if \(!\(await net\.check\(\)\)\) return 'offline';/.test(accountSrc)
+    && /return \(e as \{ status\?: number \}\)\.status === 404 \? 'none' : 'offline';/.test(accountSrc)
+    && /const had = await this\.sync\(\);\n\s*this\.emit\(\);\n\s*return had;/.test(accountSrc)
+    && /had === 'found' \? 'SURVIVOR LOADED' : had === 'none' \? 'NO SURVIVOR SAVED UNDER THAT KEY YET'\n\s*: had === 'offline' \? 'COULD NOT REACH THE GAME SERVER' : 'THAT IS NOT A PLAYER KEY';/.test(boardSrc)
+    && !/account\.profile \? 'SURVIVOR LOADED'/.test(boardSrc);
+  check(keyAnswer, `leaderboards: USE KEY tells a loaded survivor from a key with none saved and from no answer (${keyAnswer ? 'yes' : 'NO'})`);
   // The online screens' message line (CONNECTING…, A JOIN CODE IS 5 LETTERS AND NUMBERS, CODE COPIED) was a plain
   // paragraph: it changed under a screen reader that was told nothing (measured: "paragraph" in Chrome's tree after a
   // short code). It is a status now, and it is still the one line kept outside the body that each view replaces.

@@ -110,7 +110,9 @@ export class LeaderboardPanel {
       onclick: async () => {
         audio.ui('click');
         note.textContent = 'LOADING…';
-        note.textContent = (await account.useKey(keyInput.value)) ? (account.profile ? 'SURVIVOR LOADED' : 'NO SURVIVOR SAVED UNDER THAT KEY YET') : 'THAT IS NOT A PLAYER KEY';
+        const had = await account.useKey(keyInput.value);
+        note.textContent = had === 'found' ? 'SURVIVOR LOADED' : had === 'none' ? 'NO SURVIVOR SAVED UNDER THAT KEY YET'
+          : had === 'offline' ? 'COULD NOT REACH THE GAME SERVER' : 'THAT IS NOT A PLAYER KEY';
       },
     }, 'USE KEY');
     const copy = h('button', {

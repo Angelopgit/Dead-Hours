@@ -55,6 +55,9 @@ export interface SignedIn {
 
 export type Provider = 'google' | 'discord';
 
+/** What the server had under a player key when it was asked. */
+export type KeyAnswer = 'found' | 'none' | 'offline';
+
 interface StoredSession {
   session: string;
   account: SignedIn;
@@ -250,10 +253,11 @@ class Account {
 
   /**
    * Fetches what the server has: the newer of the two copies of the survivor wins (so a key
-   * entered from another device brings its survivor along).
+   * entered from another device brings its survivor along). Says what the server had under this key: a survivor
+   * (`found`), none yet (`none`: this browser's survivor is saved under it then), or no answer (`offline`).
    */
-  async sync(): Promise<void> {
-    if (!(await net.check())) return;
+  async sync(): Promise<KeyAnswer> {
+    if (!(await net.check())) return 'offline';
     if (this.signed) {
       try {
         this.signed.account = await net.api<SignedIn>('/api/me', { session: this.session });
@@ -269,22 +273,28 @@ class Account {
       if (p.updatedAt > this.stored.savedAt) this.adopt(p);
       else if (profileJson() !== serverJson(p)) await this.push();
       this.emit();
-    } catch {
-      // Nothing saved under this key yet.
+      return 'found';
+    } catch (e) {
+      // Nothing saved under this key yet (a 404), or the server did not answer.
       await this.push();
+      return (e as { status?: number }).status === 404 ? 'none' : 'offline';
     }
   }
 
-  /** Switches to a key from another device. Returns false when it isn't a valid key. */
-  async useKey(raw: string): Promise<boolean> {
+  /**
+   * Switches to a key from another device. Returns false when it isn't a valid key, else what the server had under
+   * it. (A key nobody had played under gets this browser's survivor saved under it at once, so "is there a profile
+   * now" could not tell a survivor that was loaded from one that was not there: both read SURVIVOR LOADED.)
+   */
+  async useKey(raw: string): Promise<false | KeyAnswer> {
     const key = raw.replace(/\s+/g, '');
     if (!/^[A-Za-z0-9_-]{16,64}$/.test(key)) return false;
     this.stored = { key, savedAt: 0 };
     this.persist();
     this.profile = null;
-    await this.sync();
+    const had = await this.sync();
     this.emit();
-    return true;
+    return had;
   }
 
   /**
