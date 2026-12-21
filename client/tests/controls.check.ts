@@ -1097,6 +1097,13 @@ check(none === null, 'nothing near: full speed');
   const keyNote = /private readonly keyNote = h\('p', \{ class: 'board-note', role: 'status' \}\);/.test(boardSrc) && /const note = this\.keyNote;/.test(boardSrc)
     && !/const note = h\('p'/.test(boardSrc) && /else \{\n\s*this\.keyNote\.textContent = '';\n\s*this\.renderBoard\(this\.tab\);/.test(boardSrc);
   check(keyNote, `leaderboards: the line under the player key box outlives a redraw of the tab, and is cleared on the other tabs (${keyNote ? 'yes' : 'NO'})`);
+  // The online screens' message line (CONNECTING…, A JOIN CODE IS 5 LETTERS AND NUMBERS, CODE COPIED) was a plain
+  // paragraph: it changed under a screen reader that was told nothing (measured: "paragraph" in Chrome's tree after a
+  // short code). It is a status now, and it is still the one line kept outside the body that each view replaces.
+  const onlineSrc = src('OnlineMenu.ts');
+  const saidAloud = /private readonly status = h\('p', \{ class: 'online-status', role: 'status' \}\);/.test(onlineSrc)
+    && /this\.status\.className = `online-status \$\{tone\}`;/.test(onlineSrc) && !/this\.body\.replaceChildren\([^;]*this\.status/.test(onlineSrc);
+  check(saidAloud, `online screens: the message line is a status a screen reader announces (${saidAloud ? 'yes' : 'NO'})`);
 }
 
 // A screen opened from the main menu (settings, credits, the loadout, the survivor screen) took the focus off the

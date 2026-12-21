@@ -47,7 +47,8 @@ function reason(e: unknown): string {
 export class OnlineMenu {
   readonly el: HTMLElement;
   private readonly body = h('div', { class: 'online' });
-  private readonly status = h('p', { class: 'online-status' });
+  /** What just happened (CONNECTING…, a refused code, CODE COPIED): a status, so a screen reader says it. */
+  private readonly status = h('p', { class: 'online-status', role: 'status' });
   private readonly close: HTMLButtonElement;
   private view: View;
   private link: NetLink | null = null;
