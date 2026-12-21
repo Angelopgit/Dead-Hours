@@ -63,11 +63,29 @@ export class OnlineMenu {
   private chatBox: ChatBox | null = null;
   private comms: (() => void)[] = [];
   private commsTimer: ReturnType<typeof setInterval> | null = null;
+  /** A voice volume slider is held with the pointer, and the room changed meanwhile (the lobby is owed a redraw). */
+  private sliding = false;
+  private lobbyDue = false;
 
   constructor(start: 'browse' | 'host', private readonly cb: OnlineCallbacks, link?: NetLink) {
     this.close = h('button', { class: 'panel-close', onclick: () => { audio.ui('back'); this.back(); } }, 'CLOSE ✕');
     this.el = h('div', { class: 'panel online-panel', role: 'dialog', 'aria-label': 'Online' }, this.close, this.body, this.status);
     this.view = start;
+    // The lobby is drawn again on every change in the room, which replaces each control. A change that came while a
+    // voice slider was being dragged left the hand on a slider that was gone: the volume stopped following it. The
+    // redraw waits for the slider to be let go (or for the pointer to be lost: released elsewhere, the window left).
+    this.body.addEventListener('pointerdown', (e) => {
+      if (this.sliding || !(e.target instanceof HTMLElement) || !e.target.matches('.vox-vol')) return;
+      this.sliding = true;
+      const letGo = () => {
+        for (const type of ['pointerup', 'pointercancel', 'blur', 'change']) removeEventListener(type, letGo);
+        this.sliding = false;
+        if (this.lobbyDue && this.view === 'lobby') this.renderLobby();
+        this.lobbyDue = false;
+      };
+      // (On the window: its own blur only, since a control's blur does not bubble up to it.)
+      for (const type of ['pointerup', 'pointercancel', 'blur', 'change']) addEventListener(type, letGo);
+    });
     if (link) this.attach(link);
     else this.render();
   }
@@ -293,6 +311,10 @@ export class OnlineMenu {
   private renderLobby(): void {
     const link = this.link;
     if (!link) return;
+    if (this.sliding) {
+      this.lobbyDue = true;
+      return;
+    }
     const m: LobbyMsg | null = link.lobby;
     if (!m) {
       this.body.replaceChildren(h('h2', {}, 'JOINING…'));

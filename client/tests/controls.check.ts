@@ -1104,6 +1104,15 @@ check(none === null, 'nothing near: full speed');
   const saidAloud = /private readonly status = h\('p', \{ class: 'online-status', role: 'status' \}\);/.test(onlineSrc)
     && /this\.status\.className = `online-status \$\{tone\}`;/.test(onlineSrc) && !/this\.body\.replaceChildren\([^;]*this\.status/.test(onlineSrc);
   check(saidAloud, `online screens: the message line is a status a screen reader announces (${saidAloud ? 'yes' : 'NO'})`);
+  // The lobby is drawn again on every change in the room. One that came while a voice volume slider was being
+  // dragged replaced the slider under the hand (measured: dragged to 0.40, a teammate readied up, dragged on to the
+  // right end: still 0.40). The redraw waits until the slider is let go, and is not lost.
+  const sliderHeld = /this\.body\.addEventListener\('pointerdown', \(e\) => \{\n\s*if \(this\.sliding \|\| !\(e\.target instanceof HTMLElement\) \|\| !e\.target\.matches\('\.vox-vol'\)\) return;\n\s*this\.sliding = true;/.test(onlineSrc)
+    && /if \(this\.sliding\) \{\n\s*this\.lobbyDue = true;\n\s*return;\n\s*\}/.test(onlineSrc)
+    && /this\.sliding = false;\n\s*if \(this\.lobbyDue && this\.view === 'lobby'\) this\.renderLobby\(\);\n\s*this\.lobbyDue = false;/.test(onlineSrc)
+    // (Let go, or the pointer lost: released elsewhere, the window left, the value committed.)
+    && /for \(const type of \['pointerup', 'pointercancel', 'blur', 'change'\]\) addEventListener\(type, letGo\);/.test(onlineSrc);
+  check(sliderHeld, `lobby: a change in the room waits for a held voice slider to be let go, then draws the lobby (${sliderHeld ? 'yes' : 'NO'})`);
 }
 
 // A screen opened from the main menu (settings, credits, the loadout, the survivor screen) took the focus off the
