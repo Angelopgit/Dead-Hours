@@ -1114,6 +1114,12 @@ check(none === null, 'nothing near: full speed');
   const saidAloud = /private readonly status = h\('p', \{ class: 'online-status', role: 'status' \}\);/.test(onlineSrc)
     && /this\.status\.className = `online-status \$\{tone\}`;/.test(onlineSrc) && !/this\.body\.replaceChildren\([^;]*this\.status/.test(onlineSrc);
   check(saidAloud, `online screens: the message line is a status a screen reader announces (${saidAloud ? 'yes' : 'NO'})`);
+  // The HUD's notice (THEY COME, a horde, the van, SUPPLY DROP INBOUND) too: Chrome handed a screen reader its words
+  // as loose text among the prompt and the timer (measured in a solo night), so nothing said that it had changed.
+  const hudSrc = src('HUD.ts');
+  const noticeSaid = /this\.notice = h\('div', \{ class: 'notice', role: 'status', style: 'opacity:0' \}\);/.test(hudSrc)
+    && /this\.notice\.replaceChildren\(\.\.\.richNodes\(title\), sub \? h\('small', \{\}, \.\.\.richNodes\(sub\)\) : ''\);/.test(hudSrc);
+  check(noticeSaid, `HUD: the notice is a status a screen reader announces (${noticeSaid ? 'yes' : 'NO'})`);
   // The lobby is drawn again on every change in the room. One that came while a voice volume slider was being
   // dragged replaced the slider under the hand (measured: dragged to 0.40, a teammate readied up, dragged on to the
   // right end: still 0.40). The redraw waits until the slider is let go, and is not lost.

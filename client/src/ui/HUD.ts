@@ -131,7 +131,8 @@ export class HUD {
     this.lag = h('div', { class: 'lag', style: 'width:100%' });
     this.hp = h('span', {}, '100');
     this.prompt = h('div', { class: 'prompt' });
-    this.notice = h('div', { class: 'notice', style: 'opacity:0' });
+    // The night's own voice (THEY COME, a horde, the van, a supply drop): a status, so a screen reader says each one.
+    this.notice = h('div', { class: 'notice', role: 'status', style: 'opacity:0' });
     this.stance = h('div', { class: 'stance' });
     this.fps = h('div', { class: 'fps' });
     this.crosshair = h('div', { class: 'crosshair' },
