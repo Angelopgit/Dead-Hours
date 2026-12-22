@@ -125,3 +125,17 @@ export function focusBackTo(menu: HTMLElement): ((closing: HTMLElement) => void)
     if (opener.isConnected && (!now || now === document.body || closing.contains(now))) opener.focus({ preventScroll: true });
   };
 }
+
+/**
+ * Puts `text` on the clipboard and says whether it got there. False where the browser has no clipboard for this
+ * page (a plain http address, an old browser: `navigator.clipboard` is undefined there) or refuses it. A COPY
+ * button that reached for the clipboard through an optional chain said nothing at all in the first case.
+ */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

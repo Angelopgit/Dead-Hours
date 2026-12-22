@@ -1,5 +1,5 @@
 import { GAME, ROOMS, SERVERS_FULL, VERSION_MISMATCH, WEAPONS, encodeAppearance, encodeLoadout, sanitizeAppearance, type BeginMsg, type LobbyMsg, type RoomListing, type WeaponId } from '@dead-hours/shared';
-import { h, keepFocus } from './dom';
+import { copyText, h, keepFocus } from './dom';
 import { clock } from './HUD';
 import { settings } from '../core/Settings';
 import { audio } from '../audio/AudioEngine';
@@ -323,7 +323,7 @@ export class OnlineMenu {
     const me = m.players.find((p) => p.id === link.id);
     const codeEl = h('b', { class: 'room-code' }, m.code);
     const copy = this.button('COPY', () => {
-      void navigator.clipboard?.writeText(m.code).then(() => this.say('CODE COPIED'), () => this.say('SELECT THE CODE TO COPY IT'));
+      void copyText(m.code).then((ok) => this.say(ok ? 'CODE COPIED' : 'SELECT THE CODE TO COPY IT'));
     });
     this.comms = [];
     const players = m.players.map((p) => {

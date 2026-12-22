@@ -1,4 +1,4 @@
-import { h, keepFocus } from './dom';
+import { copyText, h, keepFocus } from './dom';
 import { clock, longClock } from './clock';
 import { audio } from '../audio/AudioEngine';
 import { net } from '../network/Net';
@@ -119,7 +119,7 @@ export class LeaderboardPanel {
       class: 'btn',
       onclick: () => {
         audio.ui('click');
-        void navigator.clipboard?.writeText(account.key).then(() => (note.textContent = 'KEY COPIED'), () => (note.textContent = 'SELECT THE KEY TO COPY IT'));
+        void copyText(account.key).then((ok) => { note.textContent = ok ? 'KEY COPIED' : 'SELECT THE KEY TO COPY IT'; });
       },
     }, 'COPY');
     this.body.replaceChildren(

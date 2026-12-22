@@ -1120,6 +1120,16 @@ check(none === null, 'nothing near: full speed');
   const noticeSaid = /this\.notice = h\('div', \{ class: 'notice', role: 'status', style: 'opacity:0' \}\);/.test(hudSrc)
     && /this\.notice\.replaceChildren\(\.\.\.richNodes\(title\), sub \? h\('small', \{\}, \.\.\.richNodes\(sub\)\) : ''\);/.test(hudSrc);
   check(noticeSaid, `HUD: the notice is a status a screen reader announces (${noticeSaid ? 'yes' : 'NO'})`);
+  // The two COPY buttons (the lobby's join code, the player key) were `navigator.clipboard?.writeText(...).then(...)`:
+  // where the browser has no clipboard for the page (a plain http address, an old browser) the chain stopped at the
+  // `?.` and the press said nothing (measured with the clipboard taken away: both lines stayed empty). They go
+  // through one helper that answers false there, and say SELECT THE CODE (or KEY) TO COPY IT.
+  const domSrc = src('dom.ts');
+  const copySays = /export async function copyText\(text: string\): Promise<boolean> \{\n\s*try \{\n\s*await navigator\.clipboard\.writeText\(text\);\n\s*return true;\n\s*\} catch \{\n\s*return false;/.test(domSrc)
+    && /void copyText\(m\.code\)\.then\(\(ok\) => this\.say\(ok \? 'CODE COPIED' : 'SELECT THE CODE TO COPY IT'\)\);/.test(onlineSrc)
+    && /void copyText\(account\.key\)\.then\(\(ok\) => \{ note\.textContent = ok \? 'KEY COPIED' : 'SELECT THE KEY TO COPY IT'; \}\);/.test(boardSrc)
+    && !readdirSync(new URL('../src/ui/', import.meta.url)).some((f) => f.endsWith('.ts') && /clipboard\?\./.test(src(f)));
+  check(copySays, `COPY buttons: a browser with no clipboard is told to select the text, not left with silence (${copySays ? 'yes' : 'NO'})`);
   // The lobby is drawn again on every change in the room. One that came while a voice volume slider was being
   // dragged replaced the slider under the hand (measured: dragged to 0.40, a teammate readied up, dragged on to the
   // right end: still 0.40). The redraw waits until the slider is let go, and is not lost.
