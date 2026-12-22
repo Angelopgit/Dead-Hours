@@ -1130,6 +1130,15 @@ check(none === null, 'nothing near: full speed');
     && /void copyText\(account\.key\)\.then\(\(ok\) => \{ note\.textContent = ok \? 'KEY COPIED' : 'SELECT THE KEY TO COPY IT'; \}\);/.test(boardSrc)
     && !readdirSync(new URL('../src/ui/', import.meta.url)).some((f) => f.endsWith('.ts') && /clipboard\?\./.test(src(f)));
   check(copySays, `COPY buttons: a browser with no clipboard is told to select the text, not left with silence (${copySays ? 'yes' : 'NO'})`);
+  // A game's name is typed by its host (32 characters at most, the box's maxlength) and nothing breaks a name with
+  // no space in it: measured, the lobby's title ran 186 px past what the panel shows (462 on an upright phone) and
+  // the open games list pushed its DROP IN button 46 px out of the panel on the phone. Both wrap now.
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const namesWrap = /\.online h2, \.room-row b, \.room-row small \{ overflow-wrap: anywhere; \}/.test(css)
+    && /\.room-row > div \{ min-width: 0; \}/.test(css) && /\.room-row > \.btn, \.room-row > \.room-state \{ flex: none; \}/.test(css)
+    && /maxlength: 32, spellcheck: 'false', value: `\$\{name\}'s safehouse`, 'aria-label': 'Game name'/.test(onlineSrc)
+    && /h\('h2', \{\}, m\.name\.toUpperCase\(\)\)/.test(onlineSrc);
+  check(namesWrap, `online screens: a long game name with no space in it wraps inside the panel, in the lobby's title and in the open games list (${namesWrap ? 'yes' : 'NO'})`);
   // The lobby is drawn again on every change in the room. One that came while a voice volume slider was being
   // dragged replaced the slider under the hand (measured: dragged to 0.40, a teammate readied up, dragged on to the
   // right end: still 0.40). The redraw waits until the slider is let go, and is not lost.

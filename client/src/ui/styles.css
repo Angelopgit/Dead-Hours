@@ -635,6 +635,11 @@ body.touch-play .creator-zoom, body.pad-nav .creator-hint { display: none; }
 .room-row b { display: block; font-family: var(--font-display); font-weight: 400; letter-spacing: 0.04em; color: var(--fg); }
 .room-row small { display: block; margin-top: 0.3em; font-size: 0.72em; letter-spacing: 0.04em; color: var(--fg-faint); }
 .room-state { font-size: 0.72em; letter-spacing: 0.05em; color: var(--fg-faint); white-space: nowrap; }
+/* A game's name is what its host typed: up to 32 characters, with or without a space in them. Unbroken, it ran the
+   lobby's title off the panel's edge, and on a phone it pushed the list's JOIN button out of the panel. */
+.online h2, .room-row b, .room-row small { overflow-wrap: anywhere; }
+.room-row > div { min-width: 0; }
+.room-row > .btn, .room-row > .room-state { flex: none; }
 .code-box { display: flex; align-items: center; gap: 1.2em; padding: 0.9em 1.1em; border: 1px solid var(--accent-dim); border-radius: 0; background: rgba(232,145,58,0.06); }
 .code-box span { font-size: 0.7em; letter-spacing: 0.07em; color: var(--fg-dim); }
 .room-code { font-family: var(--font-display); font-weight: 400; font-size: 2.2em; letter-spacing: 0.1em; color: var(--accent); user-select: text; flex: 1; }
