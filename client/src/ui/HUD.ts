@@ -181,7 +181,8 @@ export class HUD {
     this.carState = h('div', { class: 'car-state' });
     this.car = h('div', { class: 'car-panel', style: 'display:none' },
       this.carName,
-      h('div', { class: 'car-speed' }, this.carSpeed, h('small', {}, 'MPH')),
+      // A real space between the two (it does not break the line): held apart by a margin alone, a screen reader got "48MPH".
+      h('div', { class: 'car-speed' }, this.carSpeed, '\u00a0', h('small', {}, 'MPH')),
       h('div', { class: 'car-gas' }, h('b', {}, 'GAS'), h('div', { class: 'gbar' }, this.carGas), this.carGasText),
       this.carState);
     this.el = h('div', { class: 'hud' },
@@ -451,7 +452,8 @@ export class HUD {
 
   /** A skateboard trick landed: its name punched up over the crosshair (and how many in a row). */
   trickCall(name: string, streak = 1): void {
-    const line = h('div', {}, name, streak > 1 ? h('small', {}, `×${streak}`) : '');
+    // The same space before the count: "VARIAL HEELFLIP×3" was one word to a screen reader.
+    const line = streak > 1 ? h('div', {}, name, '\u00a0', h('small', {}, `×${streak}`)) : h('div', {}, name);
     this.trick.replaceChildren(line);
     gsap.timeline()
       .fromTo(line, { opacity: 0, scale: 1.45, y: 6 }, { opacity: 1, scale: 1, y: 0, duration: 0.2, ease: 'back.out(2.2)' })

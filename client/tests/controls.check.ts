@@ -1958,5 +1958,18 @@ check(none === null, 'nothing near: full speed');
     `joined words: a space sits between a count and its tail in the bag (${spaced} of ${tails.length} lines) and between a gun's name and model on the weapon table (${model ? 'yes' : 'NO'}), with the margins cut to match (${margins ? 'yes' : 'NO'})`);
 }
 
+// The same on the HUD: a car's speed read "48MPH" and a trick in a row "VARIAL HEELFLIP×3" (Chrome's tree over
+// dev/hud.html). A space that does not break the line sits between the two pieces, and the margins are the rest of
+// each gap (a phone's MPH is a larger letter, so its margin is its own).
+{
+  const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const speed = /h\('div', \{ class: 'car-speed' \}, this\.carSpeed, '\\u00a0', h\('small', \{\}, 'MPH'\)\)/.test(hud);
+  const trick = /streak > 1 \? h\('div', \{\}, name, '\\u00a0', h\('small', \{\}, `×\$\{streak\}`\)\) : h\('div', \{\}, name\)/.test(hud);
+  const margins = /\n\.car-speed small \{[^}]*margin-left: 0\.16em; \}/.test(css) && /\nbody\.touch-play \.car-speed small \{ margin-left: 0\.237em; \}/.test(css)
+    && /\n\.trick-call small \{[^}]*margin-left: 0\.113em; \}/.test(css);
+  check(speed && trick && margins, `joined words on the HUD: a space sits between a car's speed and MPH (${speed ? 'yes' : 'NO'}) and between a trick and its count (${trick ? 'yes' : 'NO'}), with the margins cut to match (${margins ? 'yes' : 'NO'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
