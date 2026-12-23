@@ -52,13 +52,15 @@ export class WeaponTablePanel {
       const w = WEAPONS[id];
       const spec = h('div', { class: 'wspec' });
       const bars = BARS.map(([label]) => statBar(label, 0));
+      // The space between the name and the model is a real one (it does not break the line): drawn apart by a margin
+      // alone, a screen reader got "ASSAULT RIFLEM4A1".
       const card = h('button', {
         class: 'weapon',
         onclick: () => cb.onPick(id),
         onmouseenter: () => { cb.onHover(id); this.mark(id); audio.ui('hover'); },
         onmouseleave: () => { cb.onHover(null); this.mark(null); },
       },
-        h('div', {}, h('span', { class: 'wname' }, w.name.toUpperCase()), h('span', { class: 'wmodel' }, w.model), h('span', { class: 'carried' }, 'CARRIED')),
+        h('div', {}, h('span', { class: 'wname' }, w.name.toUpperCase()), '\u00a0', h('span', { class: 'wmodel' }, w.model), h('span', { class: 'carried' }, 'CARRIED')),
         h('div', { class: 'wdesc' }, w.description),
         spec,
         ...bars.map((b) => b.el),

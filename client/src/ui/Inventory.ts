@@ -20,6 +20,12 @@ export function modelLine(w: Pick<WeaponDef, 'name' | 'model' | 'mode'>): string
  * Hold-to-view inventory: carried weapons with their ammunition, bandages, this run's numbers
  * and the current key bindings. Read-only; it never pauses the game.
  */
+/**
+ * Between a count and its small tail ("30 / 150" and "MAX 240"): a space that does not break the line. Side by side in
+ * two elements with nothing between them, a screen reader got "150MAX".
+ */
+const GAP = '\u00a0';
+
 export class Inventory {
   readonly el: HTMLElement;
   private readonly title: HTMLElement;
@@ -93,7 +99,7 @@ export class Inventory {
         slotEl,
         h('span', { class: 'wname' }, w.name.toUpperCase()),
         h('span', { class: 'wmodel' }, modelLine(w)),
-        h('div', { class: 'ammo' }, ammo ? `${ammo.mag} / ${ammo.reserve}` : '—', h('small', {}, ammo ? `MAX ${w.maxReserve}` : isMelee(id) && MELEE[id].sever > 0 ? 'BLADE' : 'BLUNT')),
+        h('div', { class: 'ammo' }, ammo ? `${ammo.mag} / ${ammo.reserve}` : '—', GAP, h('small', {}, ammo ? `MAX ${w.maxReserve}` : isMelee(id) && MELEE[id].sever > 0 ? 'BLADE' : 'BLUNT')),
         statBar('Damage', w.stats.damage).el, statBar('Fire rate', w.stats.fireRate).el, statBar('Handling', w.stats.handling).el, statBar('Range', w.stats.range).el,
       );
     };
@@ -106,7 +112,7 @@ export class Inventory {
           slot('MELEE', 'melee'),
           h('span', { class: 'wname' }, LIMB_NAME[limb.cut]),
           h('span', { class: 'wmodel' }, `${limb.kind.toUpperCase()}, TORN OFF`),
-          h('div', { class: 'ammo' }, `${limb.wear} / ${limb.maxWear}`, h('small', {}, 'HITS LEFT')),
+          h('div', { class: 'ammo' }, `${limb.wear} / ${limb.maxWear}`, GAP, h('small', {}, 'HITS LEFT')),
           statBar('Condition', limb.wear / limb.maxWear).el,
         )
         : card(slot('MELEE', 'weapon3'), a.meleeId, null, a.out === 'melee'),
@@ -114,7 +120,7 @@ export class Inventory {
     this.supplies.replaceChildren(
       slot('MEDICAL', 'heal'),
       h('span', { class: 'wname' }, 'BANDAGES'),
-      h('div', { class: 'ammo' }, `${p.bandages} / ${COMBAT.maxBandages}`, h('small', {}, `+${COMBAT.bandageHeal} HP EACH`)),
+      h('div', { class: 'ammo' }, `${p.bandages} / ${COMBAT.maxBandages}`, GAP, h('small', {}, `+${COMBAT.bandageHeal} HP EACH`)),
       h('span', { class: 'wmodel' }, `HEALTH ${Math.ceil(p.health)}`),
     );
     const acc = s.shotsFired > 0 ? `${Math.round((s.shotsHit / s.shotsFired) * 100)}%` : '—';

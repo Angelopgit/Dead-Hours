@@ -254,7 +254,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .weapon.selected { border-color: var(--accent); background: var(--accent-dim); }
 .weapon.fixed { cursor: default; }
 .weapon .wname { font-family: var(--font-display); letter-spacing: 0.05em; font-size: 1.05em; color: var(--fg); }
-.weapon .wmodel { font-size: 0.75em; color: var(--fg-faint); letter-spacing: 0.04em; margin-left: 0.6em; }
+/* A real space sits between the name and the model (for a screen reader), so the margin is only the rest of the gap. */
+.weapon .wmodel { font-size: 0.75em; color: var(--fg-faint); letter-spacing: 0.04em; margin-left: 0.33em; }
 .weapon .wdesc { font-size: 0.8em; color: var(--fg-dim); margin: 0.5em 0 0.8em; line-height: 1.45; min-height: 2.4em; }
 .stat { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 0.6em; font-size: 0.7em; letter-spacing: 0.04em; color: var(--fg-faint); text-transform: uppercase; margin-top: 0.3em; }
 .stat .bar { height: 3px; background: rgba(255,255,255,0.07); border-radius: 0; overflow: hidden; }
@@ -490,7 +491,8 @@ body.touch-play .goals { display: none !important; }
 .inv-card .wname { display: block; font-size: 1.05em; letter-spacing: 0.05em; color: var(--fg); margin-top: 0.3em; }
 .inv-card .wmodel { font-size: 0.72em; letter-spacing: 0.06em; color: var(--fg-dim); }
 .inv-card .ammo { margin-top: 0.8em; font-size: 1.5em; font-weight: 500; font-variant-numeric: tabular-nums; color: #ece6dc; }
-.inv-card .ammo small { font-size: 0.5em; letter-spacing: 0.06em; color: var(--fg-faint); margin-left: 0.5em; }
+/* A real space sits before the tail (for a screen reader), so the margin is only the rest of the gap. */
+.inv-card .ammo small { font-size: 0.5em; letter-spacing: 0.06em; color: var(--fg-faint); margin-left: 0.08em; }
 .inv-card .stat { font-family: var(--font-body); }
 .inv-row { display: grid; grid-template-columns: 1fr 2fr; gap: 0.8em; margin-top: 0.8em; }
 .inv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6em 1em; }

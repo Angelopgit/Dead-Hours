@@ -1942,5 +1942,21 @@ check(none === null, 'nothing near: full speed');
     `stat bars: a weapon's bars carry their numbers for a screen reader ("${first}", then "${moved}"; bag and table ${used ? 'use them' : 'DO NOT'}, ${bare} files still draw a bare bar)`);
 }
 
+// Two pieces of text side by side in their own elements, held apart by a margin alone, run together for a screen
+// reader: the weapon table's cards read "ASSAULT RIFLEM4A1" and the bag "30 / 150MAX 240" (Chrome's tree in a solo
+// night). A real space that does not break the line sits between them, and the margin is only the rest of the gap.
+{
+  const bag = readFileSync(new URL('../src/ui/Inventory.ts', import.meta.url), 'utf8');
+  const table = readFileSync(new URL('../src/ui/WeaponTablePanel.ts', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const tails = bag.split('\n').filter((l) => /class: 'ammo'/.test(l));
+  const spaced = tails.filter((l) => /, GAP, h\('small'/.test(l)).length;
+  const gap = /\nconst GAP = '\\u00a0';/.test(bag);
+  const model = /h\('span', \{ class: 'wname' \}, w\.name\.toUpperCase\(\)\), '\\u00a0', h\('span', \{ class: 'wmodel' \}, w\.model\)/.test(table);
+  const margins = /\n\.weapon \.wmodel \{[^}]*margin-left: 0\.33em; \}/.test(css) && /\n\.inv-card \.ammo small \{[^}]*margin-left: 0\.08em; \}/.test(css);
+  check(tails.length === 3 && spaced === 3 && gap && model && margins,
+    `joined words: a space sits between a count and its tail in the bag (${spaced} of ${tails.length} lines) and between a gun's name and model on the weapon table (${model ? 'yes' : 'NO'}), with the margins cut to match (${margins ? 'yes' : 'NO'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
