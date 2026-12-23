@@ -304,9 +304,9 @@ check(none === null, 'nothing near: full speed');
     page.createElement = () => ({ style: {} as Record<string, string>, className: '', textContent: '', kids: [] as unknown[], append(...c: unknown[]) { this.kids.push(...c); },
       setAttribute() {}, addEventListener() {}, classList: { toggle() {}, add() {}, remove() {} } });
     const builds: Partial<Record<string, Build>> = {};
-    const Panel = WeaponTablePanel as unknown as new (...a: unknown[]) => { refresh?: () => void; figures?: Map<string, { spec: { textContent: string }; bars: { style: { width: string } }[] }> };
+    const Panel = WeaponTablePanel as unknown as new (...a: unknown[]) => { refresh?: () => void; figures?: Map<string, { spec: { textContent: string }; bars: { fill: { style: { width: string } } }[] }> };
     const table = new Panel('ar', { secondary: 'pistol', melee: 'machete' }, (id: keyof typeof WEAPONS) => tunedWeapon(id, builds[id]), { onHover() {}, onPick() {}, onClose() {} });
-    const read = (id: string) => { const f = table.figures?.get(id); return f ? `${f.spec.textContent} [${f.bars.map((b) => b.style.width).join(' ')}]` : 'stock numbers typed into the card'; };
+    const read = (id: string) => { const f = table.figures?.get(id); return f ? `${f.spec.textContent} [${f.bars.map((b) => b.fill.style.width).join(' ')}]` : 'stock numbers typed into the card'; };
     const stock = read('ar');
     builds.ar = { ...defaultBuild('ar'), muzzle: 'suppressor', grip: 'angled', mag: 'extended' };
     table.refresh?.();
@@ -1907,6 +1907,39 @@ check(none === null, 'nothing near: full speed');
   const live = (list: string[]) => list.every((x) => /role: 'status'/.test(x));
   check(ranks.length === 1 && xp.length === 2 && live(ranks) && live(xp) && /h\('span', \{\}, ` LEVEL \$\{to\}`\)/.test(res),
     `results: the place and the XP that arrive late are read out when they do (place ${live(ranks) ? 'a status' : 'a plain box'}, XP ${live(xp) ? 'a status' : 'a plain box'} on ${xp.length} screens)`);
+}
+
+// A weapon's Damage, Fire rate, Handling and Range bars were a drawn width and nothing else: Chrome's tree for a
+// screen reader held the four labels in a row and no numbers (the bag in a solo night). Each bar is a meter with
+// its label and its number, in the bag and on the weapon table, and the number moves with the fill.
+{
+  const { statBar } = await import('../src/ui/dom');
+  const page = (globalThis as unknown as { document: { createElement: unknown } }).document;
+  const made = page.createElement;
+  type Stand = { tag: string; style: Record<string, string>; attrs: Record<string, string>; kids: unknown[] };
+  const all: Stand[] = [];
+  page.createElement = (tag: string) => {
+    const el = { tag, style: {} as Record<string, string>, attrs: {} as Record<string, string>, className: '', kids: [] as unknown[],
+      append(...c: unknown[]) { this.kids.push(...c); }, setAttribute(k: string, v: string) { this.attrs[k] = v; }, addEventListener() {} };
+    all.push(el);
+    return el;
+  };
+  const b = statBar('Damage', 0.6);
+  const bar = all.find((e) => e.attrs.role === 'meter');
+  const read = () => `${bar?.attrs['aria-label']} ${bar?.attrs['aria-valuenow']} of ${bar?.attrs['aria-valuemin']} to ${bar?.attrs['aria-valuemax']}, drawn ${b.fill.style.width}`;
+  const first = read();
+  b.set(0.724);
+  const moved = read();
+  b.set(1.2);
+  const over = bar?.attrs['aria-valuenow'];
+  page.createElement = made;
+  const bag = readFileSync(new URL('../src/ui/Inventory.ts', import.meta.url), 'utf8');
+  const table = readFileSync(new URL('../src/ui/WeaponTablePanel.ts', import.meta.url), 'utf8');
+  const bare = [bag, table].filter((x) => /class: 'bar'/.test(x)).length;
+  const used = (bag.match(/statBar\('(Damage|Fire rate|Handling|Range|Condition)', [^)]*\)\.el/g) ?? []).length === 5
+    && /BARS\.map\(\(\[label\]\) => statBar\(label, 0\)\)/.test(table) && /f\.bars\[i\]\.set\(w\.stats\[key\]\)/.test(table);
+  check(first === 'Damage 60 of 0 to 100, drawn 60%' && moved === 'Damage 72 of 0 to 100, drawn 72%' && over === '100' && used && bare === 0,
+    `stat bars: a weapon's bars carry their numbers for a screen reader ("${first}", then "${moved}"; bag and table ${used ? 'use them' : 'DO NOT'}, ${bare} files still draw a bare bar)`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');

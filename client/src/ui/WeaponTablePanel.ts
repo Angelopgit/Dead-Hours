@@ -1,4 +1,4 @@
-import { h } from './dom';
+import { h, statBar, type StatBar } from './dom';
 import { WEAPONS, PRIMARY_WEAPONS, type WeaponDef, type WeaponId } from '@dead-hours/shared';
 import { audio } from '../audio/AudioEngine';
 import { actionLabel, inputDevice } from '../core/Input';
@@ -38,7 +38,7 @@ export class WeaponTablePanel {
   readonly el: HTMLElement;
   private readonly cards = new Map<WeaponId, HTMLElement>();
   /** Each card's numbers, filled in by `refresh`. */
-  private readonly figures = new Map<WeaponId, { spec: HTMLElement; bars: HTMLElement[] }>();
+  private readonly figures = new Map<WeaponId, { spec: HTMLElement; bars: StatBar[] }>();
   private carried: WeaponId;
 
   /**
@@ -51,7 +51,7 @@ export class WeaponTablePanel {
     for (const id of PRIMARY_WEAPONS) {
       const w = WEAPONS[id];
       const spec = h('div', { class: 'wspec' });
-      const bars = BARS.map(() => h('i'));
+      const bars = BARS.map(([label]) => statBar(label, 0));
       const card = h('button', {
         class: 'weapon',
         onclick: () => cb.onPick(id),
@@ -61,7 +61,7 @@ export class WeaponTablePanel {
         h('div', {}, h('span', { class: 'wname' }, w.name.toUpperCase()), h('span', { class: 'wmodel' }, w.model), h('span', { class: 'carried' }, 'CARRIED')),
         h('div', { class: 'wdesc' }, w.description),
         spec,
-        ...BARS.map(([label], i) => h('div', { class: 'stat' }, label, h('div', { class: 'bar' }, bars[i]))),
+        ...bars.map((b) => b.el),
       );
       this.cards.set(id, card);
       this.figures.set(id, { spec, bars });
@@ -86,7 +86,7 @@ export class WeaponTablePanel {
     for (const [id, f] of this.figures) {
       const w = this.defOf(id);
       f.spec.textContent = specLine(w);
-      BARS.forEach(([, key], i) => { f.bars[i].style.width = `${Math.round(w.stats[key] * 100)}%`; });
+      BARS.forEach(([, key], i) => f.bars[i].set(w.stats[key]));
     }
   }
 

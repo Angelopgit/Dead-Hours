@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { COMBAT, LIMB_NAME, MELEE, isMelee, type SimPlayer, type WeaponDef, type WeaponId } from '@dead-hours/shared';
-import { h } from './dom';
+import { h, statBar } from './dom';
 import { codeLabel, inputDevice } from '../core/Input';
 import { PAD_ROWS, glyph, padLabel, physicalOf } from '../core/PadLayout';
 import { richNodes } from './Glyphs';
@@ -89,13 +89,12 @@ export class Inventory {
     const card = (slotEl: HTMLElement, id: WeaponId, ammo: { mag: number; reserve: number } | null, active: boolean) => {
       // The gun as fitted: a suppressor, a grip or a choke moves its bars, as they move the numbers behind them.
       const w = a.defOf(id);
-      const stat = (label: string, v: number) => h('div', { class: 'stat' }, label, h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(v * 100)}%` })));
       return h('div', { class: `inv-card ${active ? 'active' : ''}` },
         slotEl,
         h('span', { class: 'wname' }, w.name.toUpperCase()),
         h('span', { class: 'wmodel' }, modelLine(w)),
         h('div', { class: 'ammo' }, ammo ? `${ammo.mag} / ${ammo.reserve}` : '—', h('small', {}, ammo ? `MAX ${w.maxReserve}` : isMelee(id) && MELEE[id].sever > 0 ? 'BLADE' : 'BLUNT')),
-        stat('Damage', w.stats.damage), stat('Fire rate', w.stats.fireRate), stat('Handling', w.stats.handling), stat('Range', w.stats.range),
+        statBar('Damage', w.stats.damage).el, statBar('Fire rate', w.stats.fireRate).el, statBar('Handling', w.stats.handling).el, statBar('Range', w.stats.range).el,
       );
     };
     this.cards.replaceChildren(
@@ -108,7 +107,7 @@ export class Inventory {
           h('span', { class: 'wname' }, LIMB_NAME[limb.cut]),
           h('span', { class: 'wmodel' }, `${limb.kind.toUpperCase()}, TORN OFF`),
           h('div', { class: 'ammo' }, `${limb.wear} / ${limb.maxWear}`, h('small', {}, 'HITS LEFT')),
-          h('div', { class: 'stat' }, 'Condition', h('div', { class: 'bar' }, h('i', { style: `width:${Math.round((limb.wear / limb.maxWear) * 100)}%` }))),
+          statBar('Condition', limb.wear / limb.maxWear).el,
         )
         : card(slot('MELEE', 'weapon3'), a.meleeId, null, a.out === 'melee'),
     );

@@ -18,6 +18,25 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** A stat's row: `el` goes on the page, `fill` is the drawn part, `set` moves it to a new 0..1. */
+export interface StatBar { el: HTMLElement; fill: HTMLElement; set(v: number): void }
+
+/**
+ * A gun's stat as a label and a bar (`v` is 0..1). The fill is only a drawn width, so the bar is a meter that carries
+ * the number: a screen reader got "Damage Fire rate Handling Range" and nothing else from a weapon's card.
+ */
+export function statBar(label: string, v: number): StatBar {
+  const fill = h('i');
+  const bar = h('div', { class: 'bar', role: 'meter', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100 }, fill);
+  const set = (to: number) => {
+    const pct = Math.round(to * 100);
+    bar.setAttribute('aria-valuenow', String(Math.min(100, Math.max(0, pct))));
+    fill.style.width = `${pct}%`;
+  };
+  set(v);
+  return { el: h('div', { class: 'stat' }, label, bar), fill, set };
+}
+
 /**
  * Does `panel` overlap any visible menu text in `menu` (its title, subtitle, name box and items)? A menu dimmed beside a
  * panel reads fine; one the panel slices through (phones, narrow windows) does not, so callers hide it then.
