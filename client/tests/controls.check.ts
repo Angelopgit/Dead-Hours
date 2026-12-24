@@ -2003,7 +2003,9 @@ check(none === null, 'nothing near: full speed');
 // top: at a UI scale of 1.4 in an 800x600 or 960x540 window the names and the chat's first line were printed over
 // the card's goals (the HUD audit page with a mouse, 57 findings in four window sizes). The HUD hands the card's
 // height to the stylesheet beside the health panel's, and with a mouse and keyboard the column stops under the card:
-// the chat log gives way, the names do not. Open for typing, the column keeps its full height.
+// the chat log gives way, the names do not. Open for typing it stops there as well (the cap used to be lifted then,
+// and in an online night at 960x540 and 1.4 the names and the log stood 97 px up over the card): the open log scrolls,
+// and the box with one line of the log over it is the least the chat keeps.
 {
   const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
   const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
@@ -2015,10 +2017,18 @@ check(none === null, 'nothing near: full speed');
   const gives = /\nbody:not\(\.touch-play\) \.comms-hud > \.vox-list \{ flex: none; \}/.test(css)
     && /\nbody:not\(\.touch-play\) \.comms-hud > \.chat-game \{ display: flex; flex-direction: column; min-height: 0; \}/.test(css)
     && /\nbody:not\(\.touch-play\) \.comms-hud \.chat-log \{ min-height: 0; \}/.test(css);
-  const typing = /\nbody:not\(\.touch-play\) \.comms-hud:has\(\.chat-game\.open\) \{ max-height: none; \}/.test(css);
+  const floor = /\nbody:not\(\.touch-play\) \.comms-hud > \.chat-game\.open \{ min-height: ([\d.]+)em; \}/.exec(css);
+  const box = /\n\.chat-input \{[^}]*font-size: ([\d.]+)em; padding: ([\d.]+)em /.exec(css);
+  const lift = /\n\.chat-game \.chat-input \{[^}]*margin-top: ([\d.]+)em;/.exec(css);
+  const pad = /\n\.chat-log \{[^}]*padding: ([\d.]+)em /.exec(css);
+  // The box (its letters at a line of 1.2, its padding), the space over it, and a log of one line (1.3) with its padding.
+  const least = box && lift && pad ? Number(box[1]) * (1.2 + 2 * Number(box[2])) + Number(lift[1]) + 1.3 + 2 * Number(pad[1]) : NaN;
+  const typing = !!floor && Number(floor[1]) >= least && Number(floor[1]) < least + 1.3
+    && /\nbody:not\(\.touch-play\) \.comms-hud \.chat-input \{ flex: none; \}/.test(css)
+    && !/\.comms-hud[^{\n]*\{[^}]*max-height: none/.test(css);
   const told = /root\?\.setProperty\('--goals-h', `\$\{this\.card\.offsetHeight\}px`\);/.test(hud) && /this\.sized\.observe\(this\.card\);/.test(hud)
     && /removeProperty\('--goals-h'\)/.test(hud);
-  check(tied && gives && typing && told, `chat column: it stops under the goal card with a mouse and keyboard (${tied ? 'capped' : 'NOT capped'}, the chat log ${gives ? 'gives way' : 'does NOT give way'}, the HUD ${told ? 'hands over' : 'does NOT hand over'} the card's height), and keeps its height while typing (${typing ? 'yes' : 'NO'})`);
+  check(tied && gives && typing && told, `chat column: it stops under the goal card with a mouse and keyboard (${tied ? 'capped' : 'NOT capped'}, the chat log ${gives ? 'gives way' : 'does NOT give way'}, the HUD ${told ? 'hands over' : 'does NOT hand over'} the card's height), and open for typing it stops there too, down to the box and a line of the log (${typing ? `yes, ${floor?.[1]}em for ${least.toFixed(2)}em` : 'NO'})`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');

@@ -799,14 +799,15 @@ body.touch-play .creator-zoom, body.pad-nav .creator-hint { display: none; }
 #ui-root > .comms-hud { pointer-events: none; }
 /* With a mouse and keyboard the column stops under the goal card (3vh + 1.8em down, --goals-h tall, set by the HUD):
    the chat keeps only as many of its newest lines as fit. At a UI scale of 1.4 in an 800x600 or 960x540 window
-   the two names talking, and the chat's first line, were printed over the card's goals. While the chat box is open
-   for typing the column is as tall as it was (the open log has a ground of its own and scrolls); and where even
-   the names do not fit, the column keeps to its foot and runs up over the card as it used to. */
+   the two names talking, and the chat's first line, were printed over the card's goals. Open for typing it stops
+   there too (the open log scrolls), but never gives up the box and a line of the log over it, 4.6em: where that
+   and the names do not fit, the column keeps to its foot and runs up over the card as far as it must. */
 body:not(.touch-play) .comms-hud { max-height: calc(93vh - max(7.5em, var(--vitals-h, 0px) + 1.2em) - 1.8em - var(--goals-h, 0px) - 0.6em); justify-content: flex-end; }
 body:not(.touch-play) .comms-hud > .vox-list { flex: none; }
 body:not(.touch-play) .comms-hud > .chat-game { display: flex; flex-direction: column; min-height: 0; }
 body:not(.touch-play) .comms-hud .chat-log { min-height: 0; }
-body:not(.touch-play) .comms-hud:has(.chat-game.open) { max-height: none; }
+body:not(.touch-play) .comms-hud > .chat-game.open { min-height: 4.6em; }
+body:not(.touch-play) .comms-hud .chat-input { flex: none; }
 .chat-game { pointer-events: none; }
 .chat-game .chat-log { max-height: 10em; overflow: hidden; background: transparent; border-color: transparent; transition: background 0.2s; }
 /* The oldest line still on screen fades out at the top instead of being cut in half. */
