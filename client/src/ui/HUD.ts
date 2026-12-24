@@ -110,7 +110,9 @@ export class HUD {
   private readonly flash: HTMLElement;
   /**
    * Hands the health panel's height to the stylesheet (`--vitals-h` on the UI root): boost chips stack up over the
-   * name, and the online chat column above lifts clear of them instead of printing its lines over the chips.
+   * name, and the online chat column above lifts clear of them instead of printing its lines over the chips. The
+   * goal card's height goes the same way (`--goals-h`): the column stops under the card, which it printed over in
+   * a small window at a large UI scale.
    */
   private readonly sized: ResizeObserver;
   private timerText = '';
@@ -221,8 +223,13 @@ export class HUD {
       this.fps,
     );
     const vitals = this.boostRow.parentElement!;
-    this.sized = new ResizeObserver(() => this.el.parentElement?.style.setProperty('--vitals-h', `${vitals.offsetHeight}px`));
+    this.sized = new ResizeObserver(() => {
+      const root = this.el.parentElement?.style;
+      root?.setProperty('--vitals-h', `${vitals.offsetHeight}px`);
+      root?.setProperty('--goals-h', `${this.card.offsetHeight}px`);
+    });
     this.sized.observe(vitals);
+    this.sized.observe(this.card);
     this.setSpread(0);
   }
 
@@ -531,6 +538,7 @@ export class HUD {
     for (const c of [...Array.from(this.arcs.children), ...Array.from(this.feed.children), ...Array.from(this.trick.children)]) gsap.killTweensOf(c);
     this.sized.disconnect();
     this.el.parentElement?.style.removeProperty('--vitals-h');
+    this.el.parentElement?.style.removeProperty('--goals-h');
     this.el.remove();
   }
 }

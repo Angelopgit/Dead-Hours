@@ -1999,5 +1999,27 @@ check(none === null, 'nothing near: full speed');
   check(clear && wide && letter && lower, `notice: the line under it wraps clear of the goal card in a narrow window (${clear ? 'clear at every size' : `NOT clear${worst ? `, ${worst}` : ''}`}), keeps its 26.5em in a wide one (${wide ? 'yes' : 'NO'}), and the connection line goes lower there (${lower ? 'yes' : 'NO'})`);
 }
 
+// The column of who is talking and the chat grows up from over the health panel, and the goal card down from the
+// top: at a UI scale of 1.4 in an 800x600 or 960x540 window the names and the chat's first line were printed over
+// the card's goals (the HUD audit page with a mouse, 57 findings in four window sizes). The HUD hands the card's
+// height to the stylesheet beside the health panel's, and with a mouse and keyboard the column stops under the card:
+// the chat log gives way, the names do not. Open for typing, the column keeps its full height.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
+  const card = /\n\.goals \{ position: absolute; left: 3vw; top: calc\(3vh \+ ([\d.]+)em\);/.exec(css);
+  const column = /\n\.comms-hud \{ position: absolute; left: 3vw; bottom: calc\((\d+)vh \+ (max\([\d.]+em, var\(--vitals-h, 0px\) \+ [\d.]+em\))\);/.exec(css);
+  const cap = /\nbody:not\(\.touch-play\) \.comms-hud \{ max-height: calc\((\d+)vh - (max\([\d.]+em, var\(--vitals-h, 0px\) \+ [\d.]+em\)) - ([\d.]+)em - var\(--goals-h, 0px\) - [\d.]+em\); justify-content: flex-end; \}/.exec(css);
+  // 100vh, less the column's own foot and the card's top: the same lengths as the two rules they come from.
+  const tied = !!card && !!column && !!cap && Number(cap[1]) === 100 - Number(column[1]) - 3 && cap[2] === column[2] && cap[3] === card[1];
+  const gives = /\nbody:not\(\.touch-play\) \.comms-hud > \.vox-list \{ flex: none; \}/.test(css)
+    && /\nbody:not\(\.touch-play\) \.comms-hud > \.chat-game \{ display: flex; flex-direction: column; min-height: 0; \}/.test(css)
+    && /\nbody:not\(\.touch-play\) \.comms-hud \.chat-log \{ min-height: 0; \}/.test(css);
+  const typing = /\nbody:not\(\.touch-play\) \.comms-hud:has\(\.chat-game\.open\) \{ max-height: none; \}/.test(css);
+  const told = /root\?\.setProperty\('--goals-h', `\$\{this\.card\.offsetHeight\}px`\);/.test(hud) && /this\.sized\.observe\(this\.card\);/.test(hud)
+    && /removeProperty\('--goals-h'\)/.test(hud);
+  check(tied && gives && typing && told, `chat column: it stops under the goal card with a mouse and keyboard (${tied ? 'capped' : 'NOT capped'}, the chat log ${gives ? 'gives way' : 'does NOT give way'}, the HUD ${told ? 'hands over' : 'does NOT hand over'} the card's height), and keeps its height while typing (${typing ? 'yes' : 'NO'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
