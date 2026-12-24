@@ -1309,7 +1309,7 @@ check(none === null, 'nothing near: full speed');
 // line ran through the notice's second line. It now keeps below the notice whatever the window and the scale.
 {
   const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
-  const line = /\n\.spectate\.net-lost \{[^}]*\btop: max\(18vh, (\d+)vh \+ ([\d.]+)em\)/.exec(css);
+  const line = /\n\.spectate\.net-lost \{[^}]*\btop: max\(18vh, (\d+)vh \+ ([\d.]+)em[ )]/.exec(css);
   const notice = /\n\.notice \{[^}]*\btop: (\d+)vh;[^}]*white-space: nowrap;/.exec(css);
   check(!!line && !!notice && line[1] === notice[1] && Number(line[2]) >= 2.8,
     line && notice ? `the connection line keeps ${line[2]}em below where a notice starts (${notice[1]}vh), never above 18vh` : 'the connection line is not tied to where a notice ends');
@@ -1969,6 +1969,34 @@ check(none === null, 'nothing near: full speed');
   const margins = /\n\.car-speed small \{[^}]*margin-left: 0\.16em; \}/.test(css) && /\nbody\.touch-play \.car-speed small \{ margin-left: 0\.237em; \}/.test(css)
     && /\n\.trick-call small \{[^}]*margin-left: 0\.113em; \}/.test(css);
   check(speed && trick && margins, `joined words on the HUD: a space sits between a car's speed and MPH (${speed ? 'yes' : 'NO'}) and between a trick and its count (${trick ? 'yes' : 'NO'}), with the margins cut to match (${margins ? 'yes' : 'NO'})`);
+}
+
+// With a mouse and keyboard the line under a notice never wrapped, and the goal card stops narrowing at 12em: in a
+// window under 56em of the HUD's letters the line ran under the card (37 px into the first goal at 800x600 and a
+// UI scale of 1.2, the HUD audit page). There it wraps to the room between the card and its mirror image, less the
+// 1.25em the card leaves it on each side; from 56em up the room is the 26.5em it always had, so nothing wraps. The
+// connection line, which sits under a notice, goes two lines lower in those narrow windows.
+{
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const card = /\n\.goals \{[^}]*\bleft: (\d+)vw;[^}]*\bwidth: min\((\d+)em, (\d+)vw, max\((\d+)em, (\d+)vw - ([\d.]+)em\)\);/.exec(css)?.slice(1).map(Number);
+  const room = /\nbody:not\(\.touch-play\) \.notice small \{ white-space: normal; text-wrap: balance;\s*max-width: calc\((\d+)vw - 2 \* min\((\d+) \* var\(--hud-em\), (\d+)vw, max\((\d+) \* var\(--hud-em\), (\d+)vw - ([\d.]+) \* var\(--hud-em\)\)\) - ([\d.]+) \* var\(--hud-em\)\); \}/.exec(css)?.slice(1).map(Number);
+  const letter = /\n#ui-root \{ --hud-em: calc\(14px \* var\(--ui-scale\)\); \}/.test(css) && /\n#ui-root \{[^}]*font-size: calc\(14px \* var\(--ui-scale\)\); \}/.test(css);
+  const lower = /\n\.spectate\.net-lost \{[^}]*\btop: max\(18vh, 12vh \+ 2\.9em \+ min\(1\.9em, max\(0px, \(26\.5 \* var\(--hud-em\) - 47vw\) \* 999\)\)\);/.test(css);
+  let clear = !!card && !!room, wide = clear, worst = '';
+  if (card && room) {
+    const [left, cap, capVw, floor, vw, less] = card;
+    const [span, rCap, rCapVw, rFloor, rVw, rLess, gap] = room;
+    clear = span === 100 - 2 * left && rCap === cap && rCapVw === capVw && rFloor === floor && rVw === vw && rLess === less && gap === 2.5;
+    for (const w of [800, 1024, 1100, 1280, 1366, 1600, 1920]) for (const ui of [0.8, 1, 1.2, 1.4]) {
+      const e = 14 * ui, v = w / 100;
+      const cardW = Math.min(cap * e, capVw * v, Math.max(floor * e, vw * v - less * e));
+      const max = span * v - 2 * Math.min(rCap * e, rCapVw * v, Math.max(rFloor * e, rVw * v - rLess * e)) - gap * e;
+      // The line is centred: its left end is at least 1.25em clear of the card, and a wide window gives it 26.5em.
+      if (w / 2 - max / 2 < left * v + cardW + 1.25 * e - 0.01) { clear = false; worst = `${w} px at ${ui}`; }
+      if (w >= 56.4 * e && max < 26.5 * e - 0.01) { wide = false; worst = `${w} px at ${ui}`; }
+    }
+  }
+  check(clear && wide && letter && lower, `notice: the line under it wraps clear of the goal card in a narrow window (${clear ? 'clear at every size' : `NOT clear${worst ? `, ${worst}` : ''}`}), keeps its 26.5em in a wide one (${wide ? 'yes' : 'NO'}), and the connection line goes lower there (${lower ? 'yes' : 'NO'})`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');

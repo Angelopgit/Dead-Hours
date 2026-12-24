@@ -317,6 +317,13 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* A real space sits before the count (for a screen reader), so the margin is only the rest of the gap. */
 .trick-call small { font-size: 0.55em; font-style: normal; letter-spacing: 0.06em; color: #e6c35a; margin-left: 0.113em; }
 .notice small { display: block; font-family: var(--font-body); letter-spacing: 0.07em; font-size: 0.55em; color: var(--fg-dim); margin-top: 0.7em; }
+/* With a mouse and keyboard the line under a notice wraps to the room between the goal card and its mirror image,
+   less the 1.25em each side the card leaves it. Down to a 56em window the card makes that room (26.5em, the longest
+   line), so nothing wraps; in a narrower one the card stops at 12em and the line ran under it ("Very rare. One .50
+   BMG round..." through the first goal at 800x600 and a UI scale of 1.2). The card's width, in the HUD's letter. */
+#ui-root { --hud-em: calc(14px * var(--ui-scale)); }
+body:not(.touch-play) .notice small { white-space: normal; text-wrap: balance;
+  max-width: calc(94vw - 2 * min(19 * var(--hud-em), 30vw, max(12 * var(--hud-em), 47vw - 14.5 * var(--hud-em))) - 2.5 * var(--hud-em)); }
 /* As wide as 260 px at a UI scale of 1, and it follows the scale like every other panel (it was 260 px at any
    scale: at 1.4 the bars stayed short under bigger letters and five boost chips took three rows, which pushed
    the chat a row higher). Never more than 30vw, so a narrow window keeps it off the vehicle panel. */
@@ -712,7 +719,9 @@ body.touch-play .creator-zoom, body.pad-nav .creator-hint { display: none; }
   color: var(--fg-dim); text-shadow: 0 1px 4px rgba(0,0,0,0.9); cursor: pointer; padding: 0.8em 1.2em; }
 /* Under a notice (12vh down, a title and one line, about 2.6em of the HUD's letters): in a short window or at a
    large UI scale 18vh came above the notice's second line and the two crossed. */
-.spectate.net-lost { bottom: auto; top: max(18vh, 12vh + 2.9em); color: var(--accent); animation: net-lost 1.4s ease-in-out infinite; }
+/* In a window too narrow for the goal card to leave a notice's second line its room (under 56em: 26.5em is over
+   47vw) that line wraps, to as many as three lines at 800x600 and a UI scale of 1.4: two more lines, 1.9em here. */
+.spectate.net-lost { bottom: auto; top: max(18vh, 12vh + 2.9em + min(1.9em, max(0px, (26.5 * var(--hud-em) - 47vw) * 999))); color: var(--accent); animation: net-lost 1.4s ease-in-out infinite; }
 @keyframes net-lost { 50% { opacity: 0.45; } }
 @media (max-width: 860px) {
   /* Six cells a row (the name, four stats and XP): with five columns XP wrapped under the name and every row was
