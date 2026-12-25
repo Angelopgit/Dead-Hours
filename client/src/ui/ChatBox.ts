@@ -41,7 +41,8 @@ export class ChatBox {
   private atEnd = true;
 
   constructor(private readonly link: NetLink, private readonly mode: 'lobby' | 'game', private readonly onClose?: () => void) {
-    this.log = h('div', { class: 'chat-log', role: 'log', 'aria-live': 'polite' });
+    // Named for a screen reader: over a night there is no "Chat" heading before it, as there is in the lobby.
+    this.log = h('div', { class: 'chat-log', role: 'log', 'aria-label': 'Chat', 'aria-live': 'polite' });
     this.input = h('input', {
       class: 'chat-input', type: 'text', maxlength: CHAT.maxLength, spellcheck: 'true', autocomplete: 'off',
       placeholder: chatHint(mode, 'mouse'), 'aria-label': 'Chat message',

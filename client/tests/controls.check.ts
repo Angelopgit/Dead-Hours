@@ -1806,7 +1806,7 @@ check(none === null, 'nothing near: full speed');
   const empty = /\n\.chat-game\.open \.chat-log:empty \{([^}]*)\}/.exec(css)?.[1] ?? '';
   check(/background: rgba/.test(open) && /border-color: var\(--line\)/.test(open)
     && /background: transparent/.test(empty) && /border-color: transparent/.test(empty) && !/display/.test(empty)
-    && /this\.log = h\('div', \{ class: 'chat-log', role: 'log', 'aria-live': 'polite' \}\);/.test(chat),
+    && /this\.log = h\('div', \{ class: 'chat-log', role: 'log',[^}]* 'aria-live': 'polite' \}\);/.test(chat),
     `chat: the open log has no frame while it is empty, and stays on the page for screen readers (${empty.trim() || 'no rule'})`);
 }
 
@@ -2029,6 +2029,15 @@ check(none === null, 'nothing near: full speed');
   const told = /root\?\.setProperty\('--goals-h', `\$\{this\.card\.offsetHeight\}px`\);/.test(hud) && /this\.sized\.observe\(this\.card\);/.test(hud)
     && /removeProperty\('--goals-h'\)/.test(hud);
   check(tied && gives && typing && told, `chat column: it stops under the goal card with a mouse and keyboard (${tied ? 'capped' : 'NOT capped'}, the chat log ${gives ? 'gives way' : 'does NOT give way'}, the HUD ${told ? 'hands over' : 'does NOT hand over'} the card's height), and open for typing it stops there too, down to the box and a line of the log (${typing ? `yes, ${floor?.[1]}em for ${least.toFixed(2)}em` : 'NO'})`);
+}
+
+// The chat log is a live log for a screen reader, but it had no name: over a night Chrome's tree gave a bare "log"
+// among the HUD's loose text (in the lobby a "Chat" heading stands before it). The box to type in was named already.
+{
+  const box = readFileSync(new URL('../src/ui/ChatBox.ts', import.meta.url), 'utf8');
+  const log = /this\.log = h\('div', \{([^}]*)\}\);/.exec(box)?.[1] ?? '';
+  const named = /role: 'log'/.test(log) && /'aria-label': 'Chat'/.test(log) && /'aria-live': 'polite'/.test(log);
+  check(named && /'aria-label': 'Chat message'/.test(box), `chat: the log of lines has a name for a screen reader (${named ? 'Chat' : 'NONE'}), as the box to type in has`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
