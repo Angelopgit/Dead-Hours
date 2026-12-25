@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock } from '../ui/HUD';
+import { HUD, clock, syringesLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -4125,7 +4125,7 @@ export class GameSession {
       const n = this.sim.placedBoosts.length;
       if (n > 0) {
         this.boostHinted = true;
-        this.hud.feedLine(`${n} BOOST SYRINGES ARE HIDDEN IN THE HOUSES`);
+        this.hud.feedLine(syringesLine(n));
       }
     }
   }

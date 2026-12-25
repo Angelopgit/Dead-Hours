@@ -2057,5 +2057,17 @@ check(none === null, 'nothing near: full speed');
     `horde: the notice's "Hold out for" agrees with the timer over it (${rounded ? `${clock(Math.round(late))} for a wave of ${length} s, a tick in` : `NOT rounded: ${clock(late)} against ${clock(Math.ceil(late))}`}; ${raw} time(s) in a notice not rounded)`);
 }
 
+// The feed's hint counts the boost syringes lying about when a survivor starts playing. A night begins with four or
+// five, but someone who joins one under way (or comes back to it) can find a single one left: "1 BOOST SYRINGES ARE
+// HIDDEN IN THE HOUSES".
+{
+  const { syringesLine } = await import('../src/ui/HUD') as { syringesLine?: (n: number) => string };
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const one = syringesLine?.(1) ?? '', five = syringesLine?.(5) ?? '';
+  const used = /this\.hud\.feedLine\(syringesLine\(n\)\);/.test(game) && !/\} BOOST SYRINGES ARE/.test(game);
+  check(used && one === '1 BOOST SYRINGE IS HIDDEN IN THE HOUSES' && five === '5 BOOST SYRINGES ARE HIDDEN IN THE HOUSES' && /^2 BOOST SYRINGES ARE /.test(syringesLine?.(2) ?? ''),
+    `boost hint: one syringe left is not "1 SYRINGES" (${one || 'no line for one'}; ${five || 'no line for five'}; the night ${used ? 'uses' : 'does NOT use'} it)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

@@ -56,6 +56,14 @@ interface BoostChip {
 export { clock } from './clock';
 
 /**
+ * The feed's word on the boost syringes lying about. Most nights begin with four or five, but someone who joins a
+ * night under way can find one left, and that read "1 BOOST SYRINGES ARE HIDDEN".
+ */
+export function syringesLine(n: number): string {
+  return n === 1 ? '1 BOOST SYRINGE IS HIDDEN IN THE HOUSES' : `${n} BOOST SYRINGES ARE HIDDEN IN THE HOUSES`;
+}
+
+/**
  * In-game HUD: vitals, weapon panel (model, magazine / reserve, fire mode, reload progress),
  * dynamic crosshair with hit confirmation, damage direction arcs, phase timer, warnings,
  * interaction prompt, contextual notices and FPS.
