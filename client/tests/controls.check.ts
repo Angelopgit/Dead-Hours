@@ -2040,5 +2040,22 @@ check(none === null, 'nothing near: full speed');
   check(named && /'aria-label': 'Chat message'/.test(box), `chat: the log of lines has a name for a screen reader (${named ? 'Chat' : 'NONE'}), as the box to type in has`);
 }
 
+// A horde is announced a tick into it, with the time it will last. `clock` cuts a time down to whole seconds, so the
+// first wave's 40 s read "Hold out for 00:39." under a timer that read HOLD OUT FOR 00:40 (it counts a second that
+// has begun). The line is to the nearest second, as the siren's "25 seconds" and the quiet's time are.
+{
+  const { clock } = await import('../src/ui/clock');
+  const { hordeAt } = await import('@dead-hours/shared');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const first = hordeAt(0);
+  const length = first.end - first.start, late = length - 1 / 60;
+  const line = /`Hold out for \$\{clock\(([^`]*)\)\}\.`/.exec(game)?.[1] ?? '';
+  const rounded = /^Math\.round\(at - this\.sim\.phaseTime\)$/.test(line);
+  // No time in a notice or the feed is handed to `clock` as it comes off the night's clock.
+  const raw = [...game.matchAll(/(?:notify|feedLine)\([^\n]*clock\((?!Math\.(?:round|ceil)\()[^\n]*/g)].length;
+  check(rounded && raw === 0 && clock(late) !== clock(Math.ceil(late)) && clock(Math.round(late)) === clock(Math.ceil(late)),
+    `horde: the notice's "Hold out for" agrees with the timer over it (${rounded ? `${clock(Math.round(late))} for a wave of ${length} s, a tick in` : `NOT rounded: ${clock(late)} against ${clock(Math.ceil(late))}`}; ${raw} time(s) in a notice not rounded)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

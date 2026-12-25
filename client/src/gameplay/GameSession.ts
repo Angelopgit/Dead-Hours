@@ -3983,7 +3983,9 @@ export class GameSession {
       this.hud.notify(`HORDE ${wave} INCOMING`, `${Math.round(at - this.sim.phaseTime)} seconds. Get inside and reload.`, 3.4, 'danger');
       audio.hordeWarning();
     } else if (stage === 'surge') {
-      this.hud.notify(`HORDE ${wave}`, `Hold out for ${clock(at - this.sim.phaseTime)}.`, 2.6, 'danger');
+      // To the nearest second, as the siren's line is: the wave is announced a tick into it, and a time cut down to
+      // whole seconds read "00:39" for a wave of 40 under a timer that read 00:40.
+      this.hud.notify(`HORDE ${wave}`, `Hold out for ${clock(Math.round(at - this.sim.phaseTime))}.`, 2.6, 'danger');
       audio.hordeSurge(wave);
       this.cam.addTrauma(0.18);
       this.input.rumble(0.3, 320);
