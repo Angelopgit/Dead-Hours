@@ -219,7 +219,9 @@ export class Explosives {
         const stopped = Math.hypot(t.vel.x, t.vel.y, t.vel.z) < speed * 0.8;
         if (z || hit || stopped || t.rest || sim.time - t.thrownAt > THROWING.maxFlight) {
           this.thrown.splice(i, 1);
-          this.explode(z ? { x: z.pos.x, y: Math.max(z.pos.y, Math.min(t.pos.y, z.pos.y + z.def.height)), z: z.pos.z } : t.pos, t.by, t.id, { power: t.shell });
+          const wounded = this.explode(z ? { x: z.pos.x, y: Math.max(z.pos.y, Math.min(t.pos.y, z.pos.y + z.def.height)), z: z.pos.z } : t.pos, t.by, t.id, { power: t.shell });
+          // The launcher's round was counted as fired when it left: it is a hit if its burst wounded anyone.
+          if (wounded > 0) t.by.stats.shotsHit++;
         }
         continue;
       }
@@ -293,9 +295,11 @@ export class Explosives {
   /**
    * A blast at `pos` thrown by `by`: damage falling off with distance and cover, survivors hurt
    * too, the living knocked down, the dead torn apart by how close each part was to it.
+   * Returns how many zombies and raiders it wounded.
    */
-  explode(pos: Vec3, by: SimPlayer, id = 0, opts: BlastOptions = {}): void {
+  explode(pos: Vec3, by: SimPlayer, id = 0, opts: BlastOptions = {}): number {
     const sim = this.sim;
+    let wounded = 0;
     const physics = sim.physics;
     // The centre, lifted off the floor it lies on (sight lines start above it).
     const o = { x: pos.x, y: pos.y + 0.18, z: pos.z };
@@ -394,6 +398,7 @@ export class Explosives {
         death: { cause: 'blast', gibs, shred, blast: { ...o } },
         force: 1.2 + k * 3.2,
       });
+      wounded++;
       // Survivors of the blast can still lose a leg (through the one leg-severing path) and crawl on.
       if (z.alive) {
         for (const leg of LEGS) {
@@ -430,7 +435,10 @@ export class Explosives {
       const seen = [c, r.eye, { x: r.pos.x, y: r.pos.y + 0.3, z: r.pos.z }].filter(visible).length;
       if (!seen) continue;
       const k = force(Math.max(0, d - PLAYER.radius)) * [0, 0.45, 0.8, 1][seen];
-      if (k > 0.01) sim.raid.hit(by, r, hurtPlayers * 1.5 * k, 'torso', c, this.away(o, c, 0.3));
+      if (k > 0.01) {
+        sim.raid.hit(by, r, hurtPlayers * 1.5 * k, 'torso', c, this.away(o, c, 0.3));
+        wounded++;
+      }
     }
 
     // Loose arms lying around are thrown about.
@@ -445,6 +453,7 @@ export class Explosives {
       const r = sim.random;
       l.body.applyTorqueImpulse({ x: (r() - 0.5) * m * k, y: (r() - 0.5) * m * k, z: (r() - 0.5) * m * k }, true);
     }
+    return wounded;
   }
 
   /** Unit direction from the blast to a point, tipped upward by `lift`. */

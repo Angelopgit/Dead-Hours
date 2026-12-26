@@ -942,7 +942,7 @@ export class Simulation {
       const pd = cone(d, spread, rand);
       pellets.push(this.traceRound(p, o, pd, def));
     }
-    if (this.roundStruck) p.stats.shotsHit++;
+    let struck = this.roundStruck;
     this.volley.clear();
     this.emit({ type: 'shot', player: id, weapon: a.weapon.id, origin: { ...o }, pellets });
     // A rocket bursts where it struck (or at the end of its flight), a little short of the surface.
@@ -951,9 +951,11 @@ export class Simulation {
         const ex = r.end.x - o.x, ey = r.end.y - o.y, ez = r.end.z - o.z;
         const L = Math.hypot(ex, ey, ez) || 1;
         const back = Math.min(0.3, L);
-        this.explosives.explode({ x: r.end.x - (ex / L) * back, y: r.end.y - (ey / L) * back, z: r.end.z - (ez / L) * back }, p, 0, { breach: BREACH.rocket, ...(def.blast ? { power: def.blast } : {}) });
+        // One that lands beside a zombie and wounds it with its burst was no miss either.
+        struck = this.explosives.explode({ x: r.end.x - (ex / L) * back, y: r.end.y - (ey / L) * back, z: r.end.z - (ez / L) * back }, p, 0, { breach: BREACH.rocket, ...(def.blast ? { power: def.blast } : {}) }) > 0 || struck;
       }
     }
+    if (struck) p.stats.shotsHit++;
     return 'fired';
   }
 

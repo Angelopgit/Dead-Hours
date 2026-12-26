@@ -380,5 +380,40 @@ section('A horde and a blast (cost)');
   cleanup(sim);
 }
 
+section('Launchers and accuracy');
+// A launcher's round is counted as fired when it leaves, and was never counted as a hit: the grenade launcher's
+// rounds, and a rocket bursting beside a zombie, wounded it and were misses all the same (accuracy 0%). A round whose
+// burst wounds a zombie or a raider is a hit; one that bursts in the sky is still a miss.
+for (const gun of ['mgl', 'rpg'] as const) {
+  const sim = new Simulation({ physics, map, nav, doors, seed: 7, preparation: 600 });
+  const p = sim.addPlayer('p1', 'One', gun, 'pistol', { ...STREET }, 0);
+  for (let i = 0; i < 10; i++) sim.step(DT);
+  run(sim, 0.7);
+  p.arsenal.aim = 1;
+  p.motion.aiming = true;
+  const z = place(sim, 0, -12);
+  run(sim, 0.2);
+  const shoot = (at: Vec3): boolean => {
+    for (let tries = 0; tries < 30; tries++) {
+      const eye = p.eye;
+      const tx = at.x - eye.x, ty = at.y - eye.y, tz = at.z - eye.z, l = Math.hypot(tx, ty, tz);
+      if (sim.fire('p1', eye, { x: tx / l, y: ty / l, z: tz / l }, true, 31 + tries) === 'fired') return true;
+      run(sim, 0.5);
+    }
+    return false;
+  };
+  const before = z.health;
+  // At the ground half a metre beside it: the round strikes nobody, its burst does the wounding.
+  const fired = shoot({ x: z.pos.x + 0.5, y: z.pos.y + 0.05, z: z.pos.z });
+  run(sim, 3);
+  const hurt = z.health < before || !z.alive;
+  check(fired && hurt && p.stats.shotsFired === 1 && p.stats.shotsHit === 1,
+    `${gun}: a round bursting beside a walker counts as a hit (it wounded the walker: ${hurt}, fired ${p.stats.shotsFired}, hit ${p.stats.shotsHit})`);
+  const sky = shoot({ x: p.eye.x, y: p.eye.y + 60, z: p.eye.z - 2 });
+  run(sim, 6);
+  check(sky && p.stats.shotsFired === 2 && p.stats.shotsHit === 1, `${gun}: a round into the sky is still a miss (fired ${p.stats.shotsFired}, hit ${p.stats.shotsHit})`);
+  cleanup(sim);
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 if (failures) process.exit(1);
