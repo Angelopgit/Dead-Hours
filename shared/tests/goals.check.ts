@@ -86,6 +86,13 @@ for (const kind of GOAL_KINDS) {
     raiders: { type: 'raiderDied', raider: 'r1', zone: 'head', dir: at, by: 'p0', weapon: 'ar', left: 0 },
     blasts: { type: 'zombieDied', zombie: 5, zone: 'torso', dir: at, force: 1, by: 'p0', cause: 'blast' },
   };
+  // The raiders kill the dead as well (and their van runs them down): that is no progress for the survivors.
+  const theirs = e[kind];
+  if (theirs.type === 'zombieDied' && !theirs.cause) {
+    f.sim.emit({ ...theirs, by: 'raider:2' });
+    f.sim.emit({ ...theirs, by: 'raider:0' });
+    check(c.goals[0].progress === 0 && f.sim.players.get('p0')!.stats.goals === 0, `${kind}: a raider's kill and the van's do not count (${c.goals[0].progress}/${c.goals[0].target})`);
+  }
   f.sim.emit(e[kind]);
   check(c.done(c.goals[0]), `${kind}: ${c.text(c.goals[0])}`);
 }

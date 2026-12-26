@@ -93,16 +93,24 @@ export class Contracts {
   private counts(kind: GoalKind, e: SimEvent): number {
     switch (kind) {
       case 'boards': return e.type === 'barricade' && e.change === 'nailed' && e.player !== null ? 1 : 0;
-      case 'headshots': return e.type === 'zombieDied' && e.zone === 'head' && !e.cause ? 1 : 0;
+      case 'headshots': return this.ours(e) && e.zone === 'head' && !e.cause ? 1 : 0;
       case 'melee': return e.type === 'zombieHit' && e.killed && e.melee ? 1 : 0;
       case 'arms': return e.type === 'limbSevered' && (e.arm === 'armL' || e.arm === 'armR') ? 1 : 0;
-      case 'screamers': return e.type === 'zombieDied' && this.kindOf(e.zombie) === 'screamer' ? 1 : 0;
-      case 'brutes': return e.type === 'zombieDied' && this.kindOf(e.zombie) === 'brute' ? 1 : 0;
+      case 'screamers': return this.ours(e) && this.kindOf(e.zombie) === 'screamer' ? 1 : 0;
+      case 'brutes': return this.ours(e) && this.kindOf(e.zombie) === 'brute' ? 1 : 0;
       case 'hordes': return e.type === 'horde' && e.stage === 'over' ? 1 : 0;
       case 'drops': return e.type === 'supplyDrop' && e.stage === 'empty' ? 1 : 0;
       case 'raiders': return e.type === 'raiderDied' && e.left === 0 ? 1 : 0;
       case 'blasts': return e.type === 'zombieDied' && (e.cause === 'blast' || e.cause === 'fire') ? 1 : 0;
     }
+  }
+
+  /**
+   * A zombie killed by one of the survivors. The raiders shoot the dead too, and their van runs them down: those
+   * kills counted, and a survivor who never fired had "Put down 2 brutes" done for them.
+   */
+  private ours(e: SimEvent): e is Extract<SimEvent, { type: 'zombieDied' }> {
+    return e.type === 'zombieDied' && this.sim.players.has(e.by);
   }
 
   private kindOf(id: number): string | undefined {
