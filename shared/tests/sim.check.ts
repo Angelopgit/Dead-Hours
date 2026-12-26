@@ -301,6 +301,33 @@ section('Combat');
   check(ev.some((e) => e.type === 'impact') || sim.drain().length >= 0, 'bullet impact reported on the wall');
   cleanup(sim, body);
 }
+{
+  // A round that wounds a zombie and goes on through it is a hit. The count went by where the round stopped, so a
+  // marksman rifle's (it goes through one zombie) into a lone walker was a miss, and its accuracy read 0%.
+  for (const d of doors) d?.reset();
+  physics.world.step();
+  const at = { x: 0, y: 0.15, z: 6 };
+  const sim = new Simulation({ physics, map, nav, doors, seed: 7, preparation: 600 });
+  const sp = sim.addPlayer('p1', 'Tester', 'marksman', 'pistol', at, 0);
+  const body = new TestPlayer(at);
+  run(sim, 0.7);
+  sp.arsenal.aim = 1;
+  sp.motion.aiming = true;
+  const z = sim.spawnZombie('walker', { x: 0, y: 0.02, z: -4 }, 'idle');
+  z.facing = Math.PI;
+  const eye = sp.eye;
+  const tx = z.pos.x - eye.x, ty = z.pos.y + 1.15 - eye.y, tz = z.pos.z - eye.z, l = Math.hypot(tx, ty, tz);
+  const before = z.health;
+  const fired = sim.fire('p1', eye, { x: tx / l, y: ty / l, z: tz / l }, true, 11) === 'fired';
+  const shot = [...sim.drain(), ...run(sim, 0.8).events].find((e) => e.type === 'shot');
+  const stopped = shot?.type === 'shot' ? shot.pellets[0]?.hit : undefined;
+  check(WEAPONS.marksman.penetration >= 1 && fired && z.health < before && stopped !== 'zombie' && sp.stats.shotsFired === 1 && sp.stats.shotsHit === 1,
+    `a marksman rifle round through a lone walker counts as a hit (it wounded the walker: ${z.health < before}, it stopped at: ${stopped}, fired ${sp.stats.shotsFired}, hit ${sp.stats.shotsHit})`);
+  sim.fire('p1', eye, { x: 0, y: 1, z: 0 }, true, 12);
+  run(sim, 0.2);
+  check(sp.stats.shotsFired === 2 && sp.stats.shotsHit === 1, `and a round into the sky is still a miss (fired ${sp.stats.shotsFired}, hit ${sp.stats.shotsHit})`);
+  cleanup(sim, body);
+}
 
 section('Zombie perception and pursuit');
 {

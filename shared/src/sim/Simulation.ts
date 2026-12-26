@@ -934,15 +934,15 @@ export class Simulation {
     }
     const rand = rng(seed >>> 0 || 1);
     const pellets: PelletTrace[] = [];
-    let anyHit = false;
+    // A hit is a round that wounded someone, wherever it stopped: one that went through a zombie into a wall (a
+    // marksman rifle's, a .50's) was counted a miss, and those guns' accuracy read 0%.
+    this.roundStruck = false;
     this.volley.clear();
     for (let i = 0; i < def.pellets; i++) {
       const pd = cone(d, spread, rand);
-      const res = this.traceRound(p, o, pd, def);
-      if (res.hit === 'zombie') anyHit = true;
-      pellets.push(res);
+      pellets.push(this.traceRound(p, o, pd, def));
     }
-    if (anyHit) p.stats.shotsHit++;
+    if (this.roundStruck) p.stats.shotsHit++;
     this.volley.clear();
     this.emit({ type: 'shot', player: id, weapon: a.weapon.id, origin: { ...o }, pellets });
     // A rocket bursts where it struck (or at the end of its flight), a little short of the surface.
@@ -956,6 +956,9 @@ export class Simulation {
     }
     return 'fired';
   }
+
+  /** Set by traceRound when the round wounds a zombie or a raider (fire() clears it before a shot). */
+  private roundStruck = false;
 
   private traceRound(p: SimPlayer, o: Vec3, d: Vec3, def: WeaponDef): PelletTrace {
     const maxD = def.range * COMBAT.maxRangeFactor;
@@ -1013,12 +1016,14 @@ export class Simulation {
       const pos = { x: o.x + d.x * h.t, y: o.y + d.y * h.t, z: o.z + d.z * h.t };
       const dmg = def.damage * ZONE_MULTIPLIER[h.zone] * FALLOFF(def, h.t) * Math.pow(0.6, pierced) * through(h.t);
       this.hitZombie(p, h.z, dmg, h.zone, pos, d, false, def.pellets > 1 ? 0.5 : 1, { along: h.along, armTally: dmg, gun: def.id, dist: h.t });
+      this.roundStruck = true;
       pierced++;
       if (pierced > def.penetration) return { end: pos, hit: 'zombie' };
     }
     if (raider) {
       const pos = { x: o.x + d.x * raider.t, y: o.y + d.y * raider.t, z: o.z + d.z * raider.t };
       this.raid.hit(p, raider.r, def.damage * FALLOFF(def, raider.t) * Math.pow(0.6, pierced) * through(raider.t), raider.zone, pos, d);
+      this.roundStruck = true;
       return { end: pos, hit: 'zombie' };
     }
     const kept = through(worldD);
