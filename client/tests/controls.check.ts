@@ -2057,6 +2057,17 @@ check(none === null, 'nothing near: full speed');
     `horde: the notice's "Hold out for" agrees with the timer over it (${rounded ? `${clock(Math.round(late))} for a wave of ${length} s, a tick in` : `NOT rounded: ${clock(late)} against ${clock(Math.ceil(late))}`}; ${raw} time(s) in a notice not rounded)`);
 }
 
+// A wave outlasted brings a supply drop 12 s on at the latest: one that was due sooner still comes when it was due
+// (3 s after the first wave in one seeded night, 10 s in another). The notice promised it "in 12 seconds".
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const night = readFileSync(new URL('../../shared/src/sim/Simulation.ts', import.meta.url), 'utf8');
+  const line = /`HORDE \$\{wave\} SURVIVED`, `([^`]*)`/.exec(game)?.[1] ?? '';
+  const atTheLatest = /this\.nextDropAt = Math\.min\(this\.nextDropAt, this\.phaseTime \+ HORDES\.dropAfter\);/.test(night);
+  check(atTheLatest && /^A supply drop is coming within \$\{HORDES\.dropAfter\} seconds\.$/.test(line),
+    `horde: the notice of a wave survived promises the drop within its 12 seconds, not at them (${line.replace('${HORDES.dropAfter}', '12') || 'NO LINE'})`);
+}
+
 // The feed's hint counts the boost syringes lying about when a survivor starts playing. A night begins with four or
 // five, but someone who joins one under way (or comes back to it) can find a single one left: "1 BOOST SYRINGES ARE
 // HIDDEN IN THE HOUSES".

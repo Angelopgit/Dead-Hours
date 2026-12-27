@@ -3990,7 +3990,8 @@ export class GameSession {
       this.cam.addTrauma(0.18);
       this.input.rumble(0.3, 320);
     } else {
-      this.hud.notify(`HORDE ${wave} SURVIVED`, `A supply drop is coming in ${HORDES.dropAfter} seconds.`, 3.2);
+      // "Within": a drop that was due anyway still comes when it was due, 3 s after a wave where this read "in 12".
+      this.hud.notify(`HORDE ${wave} SURVIVED`, `A supply drop is coming within ${HORDES.dropAfter} seconds.`, 3.2);
       audio.hordeOver();
       this.hordeOverAt = this.sim.time;
       this.hordeOverWave = wave;

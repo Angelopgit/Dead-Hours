@@ -586,7 +586,12 @@ section('Horde waves');
   check(sim.teamScale > 1 && sim.spawnTarget === Math.min(SPAWNING.maxPopulation, sim.populationTarget + Math.floor(hordeBonus(1) * sim.teamScale)), 'a bigger team gets a bigger surge');
   run(HORDES.firstAt + hordeDuration(1) - 0.05, 6);
   check(seen.includes('over1') && !sim.surging && sim.horde.survived === 1, `wave 1 is outlasted (${seen.join(' ')})`);
+  // The notice says a drop comes within HORDES.dropAfter seconds: at them when none was due, sooner when one was.
+  const dropIn = sim.nextDropAt - sim.phaseTime;
+  check(dropIn <= HORDES.dropAfter && dropIn > HORDES.dropAfter - 0.2, `a supply drop is called ${HORDES.dropAfter} s after it (${dropIn.toFixed(2)} s to go)`);
+  sim.nextDropAt = hordeStart(3) + 1 + 4;
   run(hordeStart(3) + 1, 2);
+  check(Math.abs(sim.nextDropAt - (hordeStart(3) + 5)) < 1e-9, `one that was due sooner still comes sooner (${(sim.nextDropAt - sim.phaseTime).toFixed(2)} s after wave 2, not ${HORDES.dropAfter})`);
   check(seen.filter((s) => s.startsWith('over')).length === 2 && seen.indexOf('over2') < seen.indexOf('surge3'), `a skipped wave still counts once (${seen.join(' ')})`);
   check(sim.horde.wave === 3 && sim.surging, 'wave 3 surges');
   cleanup(sim, body);
