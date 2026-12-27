@@ -35,8 +35,10 @@ export class Airdrops {
         this.s.drops.push({ id, flight, stage: 'inbound', interactable: -1, body: null, weapon, caseItem: -1, serum, serumItem: -1, frags, molotovs });
         this.s.emit({ type: 'heli', drop: id, flight, ...(weapon ? { weapon } : {}), ...(serum ? { serum } : {}) });
         const packed = list(['Universal ammo', frags ? 'grenades' : '', molotovs ? 'Molotovs' : '']);
-        const extras = [weapon ? `${WEAPONS[weapon].model} aboard` : '', serum ? `${SERUM.name} aboard` : ''].filter(Boolean);
-        if (extras.length) this.s.emit({ type: 'notice', player: null, text: 'RARE SUPPLY DROP INBOUND', sub: `${packed}. ${list(extras)}.` });
+        // The gun and the serum are named in one breath ("M249 SAW and Halberg Serum aboard."): each had its own
+        // "aboard", and a drop with both read "M249 SAW aboard and Halberg Serum aboard."
+        const extras = [weapon ? WEAPONS[weapon].model : '', serum ? SERUM.name : ''].filter(Boolean);
+        if (extras.length) this.s.emit({ type: 'notice', player: null, text: 'RARE SUPPLY DROP INBOUND', sub: `${packed}. ${list(extras)} aboard.` });
         else this.s.emit({ type: 'notice', player: null, text: 'SUPPLY DROP INBOUND', sub: frags || molotovs ? `${packed}.` : 'Universal ammo. It refills every gun.' });
         const [lo, hi] = D.interval;
         this.s.nextDropAt = this.s.phaseTime + lo + this.s.rand() * (hi - lo);

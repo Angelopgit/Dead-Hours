@@ -1143,6 +1143,18 @@ section('Halberg serum');
     sim.damagePlayer(sp, 20, at);
     check(Math.abs(sp.health - 57) < 1e-6, 'spent serum gives no more protection');
   }
+  // What a rare drop's notice says is aboard, after what is packed: a gun and a serum are named in one breath (each
+  // had its own "aboard": "M249 SAW aboard and Halberg Serum aboard.").
+  const aboard = (weapon: 'lmg' | 'sniper' | undefined, serum: boolean): string => {
+    sim.callSupplyDrop(weapon, serum);
+    const n = run(sim, 0.05, clear).events.find((e) => e.type === 'notice' && e.text === 'RARE SUPPLY DROP INBOUND');
+    return n?.type === 'notice' ? (n.sub ?? '').replace(/^[^.]*\. /, '') : 'NO NOTICE';
+  };
+  const both = [aboard('lmg', true), aboard('sniper', true)];
+  check(both[0] === 'M249 SAW and Halberg Serum aboard.' && both[1] === 'M107 .50 CAL and Halberg Serum aboard.', `a drop with a gun and a serum names them together (${both.join(' ')})`);
+  // (The roll can add the other one to a drop asked for with one: either line is right then.)
+  const one = [aboard('lmg', false), aboard(undefined, true)];
+  check(/^M249 SAW( and Halberg Serum)? aboard\.$/.test(one[0]) && /^(.+ and )?Halberg Serum aboard\.$/.test(one[1]), `one with a gun or a serum alone reads as it did (${one.join(' ')})`);
   for (const d of sim.drops) if (d.body) physics.world.removeRigidBody(d.body);
   cleanup(sim, body);
 }
