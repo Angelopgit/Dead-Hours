@@ -2040,6 +2040,20 @@ check(none === null, 'nothing near: full speed');
   check(named && /'aria-label': 'Chat message'/.test(box), `chat: the log of lines has a name for a screen reader (${named ? 'Chat' : 'NONE'}), as the box to type in has`);
 }
 
+// Tonight's goals: a finished one is struck through and its box filled, and a screen reader was told nothing (the row
+// only lost its count, so "Kill 40 with head shots" read the same done or not). A finished row carries the word, drawn
+// nowhere, and the list takes its name from the head over it ("TONIGHT").
+{
+  const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8');
+  const said = /r\.done \? h\('i', \{ class: 'goal-said' \}, 'done'\) : null/.test(hud);
+  const rule = /\n\.goals-list li \.goal-said \{([^}]*)\}/.exec(css)?.[1] ?? '';
+  const unseen = /position: absolute;/.test(rule) && /width: 1px; height: 1px;/.test(rule) && /clip-path: inset\(50%\);/.test(rule) && !/display: none|visibility: hidden/.test(rule);
+  const named = /h\('div', \{ class: 'goals-head', id: 'goals-head' \}\)/.test(hud) && /h\('ol', \{ class: 'goals-list', 'aria-labelledby': 'goals-head' \}\)/.test(hud);
+  check(said && unseen && named,
+    `goals: a finished goal says so to a screen reader (${said ? 'done' : 'NOTHING'}, ${unseen ? 'drawn nowhere' : 'NOT kept from the eye alone'}), and the list is named by its head (${named ? 'yes' : 'NO'})`);
+}
+
 // A horde is announced a tick into it, with the time it will last. `clock` cuts a time down to whole seconds, so the
 // first wave's 40 s read "Hold out for 00:39." under a timer that read HOLD OUT FOR 00:40 (it counts a second that
 // has begun). The line is to the nearest second, as the siren's "25 seconds" and the quiet's time are.

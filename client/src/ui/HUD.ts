@@ -157,8 +157,9 @@ export class HUD {
     this.warning = h('div', { class: 'warning' });
     this.arcs = h('div', { class: 'damage-arcs' });
     this.feed = h('div', { class: 'feed' });
-    this.cardTitle = h('div', { class: 'goals-head' });
-    this.cardList = h('ol', { class: 'goals-list' });
+    // The list takes its name from the head over it ("TONIGHT"): to a screen reader it was a list with no name.
+    this.cardTitle = h('div', { class: 'goals-head', id: 'goals-head' });
+    this.cardList = h('ol', { class: 'goals-list', 'aria-labelledby': 'goals-head' });
     this.card = h('div', { class: 'goals', style: 'display:none' }, this.cardTitle, this.cardList);
     this.trick = h('div', { class: 'trick-call' });
     this.waypointText = h('span', { class: 'wp-text' });
@@ -416,7 +417,10 @@ export class HUD {
     this.card.style.display = rows.length ? '' : 'none';
     this.cardTitle.textContent = title;
     this.cardList.replaceChildren(...rows.map((r) => {
-      const li = h('li', { class: r.done ? 'done' : '' }, h('span', {}, ...richNodes(r.text)), r.meta ? h('em', {}, ...richNodes(r.meta)) : null);
+      // A finished row is struck through and its box filled, which a screen reader does not say: it gets the word
+      // (drawn nowhere, see `.goal-said`). Without it "Kill 40 with head shots" read the same done or not.
+      const li = h('li', { class: r.done ? 'done' : '' }, h('span', {}, ...richNodes(r.text)), r.meta ? h('em', {}, ...richNodes(r.meta)) : null,
+        r.done ? h('i', { class: 'goal-said' }, 'done') : null);
       if (r.done && was && !was.has(r.text)) gsap.fromTo(li, { backgroundColor: 'rgba(232, 145, 58, 0.35)' }, { backgroundColor: 'rgba(232, 145, 58, 0)', duration: 1.2 });
       return li;
     }));
