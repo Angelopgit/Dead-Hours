@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock, syringesLine } from '../ui/HUD';
+import { HUD, clock, goalDoneLine, syringesLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -3620,7 +3620,11 @@ export class GameSession {
           else if (e.text === 'RARE SUPPLY DROP INBOUND') this.hud.notify(e.text, e.sub ?? '', 4.2, 'rare');
           else if (e.text === 'VEHICLE APPROACHING' || e.text === 'HOSTILE SURVIVORS') this.hud.notify(e.text, e.sub ?? '', 4, 'danger');
           else if (e.text === 'RAIDERS ELIMINATED') this.hud.notify(e.text, e.sub ?? '', 3.6);
-          else if (e.text === 'GOAL DONE') this.hud.notify(e.text, e.sub ?? '', 3.6, 'rare');
+          else if (e.text === 'GOAL DONE') {
+            this.hud.notify(e.text, e.sub ?? '', 3.6, 'rare');
+            // And in the feed, where another notice cannot take its place (see goalDoneLine).
+            this.hud.feedLine(goalDoneLine(e.sub ?? ''));
+          }
           else this.hud.feedLine(e.text);
         }
         break;

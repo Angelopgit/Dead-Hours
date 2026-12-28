@@ -64,6 +64,16 @@ export function syringesLine(n: number): string {
 }
 
 /**
+ * The feed's line for a finished goal, from its notice's second line ("Hold off 2 hordes. 2 to go tonight."). The
+ * notice alone was not enough: two goals are finished in the very step another notice goes up in its place (the
+ * second horde survived brings the first quiet, the last raider RAIDERS ELIMINATED), and their GOAL DONE was never seen.
+ */
+export function goalDoneLine(sub: string): string {
+  const goal = sub.split('. ')[0].replace(/\.$/, '');
+  return goal ? `GOAL DONE, ${goal.toUpperCase()}` : 'GOAL DONE';
+}
+
+/**
  * In-game HUD: vitals, weapon panel (model, magazine / reserve, fire mode, reload progress),
  * dynamic crosshair with hit confirmation, damage direction arcs, phase timer, warnings,
  * interaction prompt, contextual notices and FPS.

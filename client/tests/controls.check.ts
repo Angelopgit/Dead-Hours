@@ -2104,5 +2104,24 @@ check(none === null, 'nothing near: full speed');
     `boost hint: one syringe left is not "1 SYRINGES" (${one || 'no line for one'}; ${five || 'no line for five'}; the night ${used ? 'uses' : 'does NOT use'} it)`);
 }
 
+// A finished goal goes up as a notice, GOAL DONE. Two goals are finished in the very step another notice takes its
+// place: "Hold off 2 hordes" with the second wave (the first quiet begins with it: QUIET FOR 01:00) and "Take out the
+// raiders" with the last one (RAIDERS ELIMINATED). Their GOAL DONE was never seen (watched every 15 ms in a solo
+// night), and a phone has no goal card to tick. The feed says it too.
+{
+  const { goalDoneLine } = await import('../src/ui/HUD') as { goalDoneLine?: (sub: string) => string };
+  const { GOALS, GOAL_KINDS } = await import('@dead-hours/shared');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const fed = /else if \(e\.text === 'GOAL DONE'\) \{\s*this\.hud\.notify\(e\.text, e\.sub \?\? '', 3\.6, 'rare'\);[^}]*this\.hud\.feedLine\(goalDoneLine\(e\.sub \?\? ''\)\);\s*\}/.test(game);
+  // Every goal's notice, as Contracts words it, with goals left and as the last one.
+  const lines = GOAL_KINDS.flatMap((k) => {
+    const text = GOALS[k].text(GOALS[k].target);
+    return [`${text}. 2 to go tonight.`, `${text}. That was the last one tonight.`].map((sub) => [goalDoneLine?.(sub) ?? '', `GOAL DONE, ${text.toUpperCase()}`]);
+  });
+  const right = lines.every(([got, want]) => got === want);
+  check(fed && right && goalDoneLine?.('') === 'GOAL DONE',
+    `goals: a finished goal is in the feed too, where no other notice takes its place (${fed ? 'fed' : 'NOT fed'}; ${right ? `${lines[10]?.[0]}` : `WRONG: ${lines.find(([g, w]) => g !== w)?.join(' for ')}`})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
