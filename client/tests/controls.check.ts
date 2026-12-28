@@ -2040,6 +2040,16 @@ check(none === null, 'nothing near: full speed');
   check(named && /'aria-label': 'Chat message'/.test(box), `chat: the log of lines has a name for a screen reader (${named ? 'Chat' : 'NONE'}), as the box to type in has`);
 }
 
+// The feed's lines (a pickup, a teammate revived, RAIDER DOWN) were loose text to a screen reader: nothing said that
+// one had come, and some are the only answer to a key press (NO BANDAGES, HEALTH FULL). The feed is a log with a
+// name, as the chat is, and each line is still its own element added to it.
+{
+  const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
+  const log = /this\.feed = h\('div', \{ class: 'feed', role: 'log', 'aria-label': 'Events', 'aria-live': 'polite' \}\);/.test(hud);
+  const lines = /const line = h\('div', \{\}, \.\.\.richNodes\(text\)\);\s*this\.feed\.append\(line\);/.test(hud);
+  check(log && lines, `feed: its lines are announced to a screen reader (${log ? 'a log named Events' : 'NOT a log'}${lines ? '' : ', lines NOT added one by one'})`);
+}
+
 // Tonight's goals: a finished one is struck through and its box filled, and a screen reader was told nothing (the row
 // only lost its count, so "Kill 40 with head shots" read the same done or not). A finished row carries the word, drawn
 // nowhere, and the list takes its name from the head over it ("TONIGHT").

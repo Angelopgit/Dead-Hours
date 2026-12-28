@@ -156,7 +156,9 @@ export class HUD {
     this.timer = h('div', { class: 'phase-timer' });
     this.warning = h('div', { class: 'warning' });
     this.arcs = h('div', { class: 'damage-arcs' });
-    this.feed = h('div', { class: 'feed' });
+    // A log, as the chat is: a screen reader says each line as it comes. They were loose text nothing announced, and
+    // some are the only answer to a key press (NO BANDAGES, HEALTH FULL, AMMUNITION FULL).
+    this.feed = h('div', { class: 'feed', role: 'log', 'aria-label': 'Events', 'aria-live': 'polite' });
     // The list takes its name from the head over it ("TONIGHT"): to a screen reader it was a list with no name.
     this.cardTitle = h('div', { class: 'goals-head', id: 'goals-head' });
     this.cardList = h('ol', { class: 'goals-list', 'aria-labelledby': 'goals-head' });
