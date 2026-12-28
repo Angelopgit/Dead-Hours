@@ -64,6 +64,15 @@ export function syringesLine(n: number): string {
 }
 
 /**
+ * The feed's line for the one who killed a raider. It carries the count too: the night's line for everyone ("RAIDER
+ * DOWN, 3 LEFT") came right behind "RAIDER KILLED", so the killer read each death twice and two quick kills took all
+ * four lines of the feed.
+ */
+export function raiderKilledLine(left: number): string {
+  return left > 0 ? `RAIDER KILLED, ${left} LEFT` : 'RAIDER KILLED';
+}
+
+/**
  * The feed's line for a finished goal, from its notice's second line ("Hold off 2 hordes. 2 to go tonight."). The
  * notice alone was not enough: two goals are finished in the very step another notice goes up in its place (the
  * second horde survived brings the first quiet, the last raider RAIDERS ELIMINATED), and their GOAL DONE was never seen.

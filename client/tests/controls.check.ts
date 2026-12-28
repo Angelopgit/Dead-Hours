@@ -2123,5 +2123,21 @@ check(none === null, 'nothing near: full speed');
     `goals: a finished goal is in the feed too, where no other notice takes its place (${fed ? 'fed' : 'NOT fed'}; ${right ? `${lines[10]?.[0]}` : `WRONG: ${lines.find(([g, w]) => g !== w)?.join(' for ')}`})`);
 }
 
+// Whoever killed a raider read it twice: "RAIDER KILLED", then the night's line for everyone, "RAIDER DOWN, 3 LEFT"
+// (Raid.kill emits both in one step). Two quick kills took all four lines of the feed. The killer's line carries the
+// count, and the night's line for that death is not fed again; everyone else's feed is as it was.
+{
+  const { raiderKilledLine } = await import('../src/ui/HUD') as { raiderKilledLine?: (left: number) => string };
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const raid = readFileSync(new URL('../../shared/src/sim/Raid.ts', import.meta.url), 'utf8');
+  const some = raiderKilledLine?.(3) ?? '', last = raiderKilledLine?.(0) ?? '';
+  const told = /if \(e\.by === this\.myId\) \{\s*this\.hud\.feedLine\(raiderKilledLine\(e\.left\)\);\s*this\.raiderToldLeft = e\.left;\s*\}/.test(game);
+  // The line left out is the very one the night words, and only the one for the death just read.
+  const once = /else if \(this\.raiderToldLeft > 0 && e\.text === `RAIDER DOWN, \$\{this\.raiderToldLeft\} LEFT`\) this\.raiderToldLeft = 0;\s*else this\.hud\.feedLine\(e\.text\);/.test(game)
+    && /if \(left > 0\) this\.sim\.emit\(\{ type: 'notice', player: null, text: `RAIDER DOWN, \$\{left\} LEFT` \}\);/.test(raid);
+  check(told && once && some === 'RAIDER KILLED, 3 LEFT' && last === 'RAIDER KILLED',
+    `raid: the one who kills a raider reads it once, with the count (${some || 'no line'}; the last: ${last || 'no line'}; ${told ? 'fed' : 'NOT fed'}; the night's line ${once ? 'is left out once' : 'is NOT left out'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

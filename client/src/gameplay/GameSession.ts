@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock, goalDoneLine, syringesLine } from '../ui/HUD';
+import { HUD, clock, goalDoneLine, raiderKilledLine, syringesLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -344,6 +344,8 @@ export class GameSession {
   private limbHinted = false;
   private crawlHinted = false;
   private screamHinted = false;
+  /** How many raiders were left when this survivor last killed one: the night's "RAIDER DOWN, N LEFT" for that death is not fed again. */
+  private raiderToldLeft = 0;
   /** When a bloater last burst (the arms it tears off then go unannounced). */
   private burstAt = -1;
   private gripHinted = false;
@@ -3404,7 +3406,10 @@ export class GameSession {
       }
       case 'raiderDied':
         this.raid.died(e.raider, e.zone, v3(e.dir, B));
-        if (e.by === this.myId) this.hud.feedLine('RAIDER KILLED');
+        if (e.by === this.myId) {
+          this.hud.feedLine(raiderKilledLine(e.left));
+          this.raiderToldLeft = e.left;
+        }
         break;
       case 'raid':
         if (e.stage === 'arrived') audio.raidSting();
@@ -3625,6 +3630,8 @@ export class GameSession {
             // And in the feed, where another notice cannot take its place (see goalDoneLine).
             this.hud.feedLine(goalDoneLine(e.sub ?? ''));
           }
+          // The killer has just read this death, with the count (see raiderKilledLine).
+          else if (this.raiderToldLeft > 0 && e.text === `RAIDER DOWN, ${this.raiderToldLeft} LEFT`) this.raiderToldLeft = 0;
           else this.hud.feedLine(e.text);
         }
         break;
