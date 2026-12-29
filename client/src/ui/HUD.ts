@@ -64,6 +64,18 @@ export function syringesLine(n: number): string {
 }
 
 /**
+ * The feed's line for a limb this survivor took off a zombie, named by where it was cut, as the limb on the ground is
+ * (SEVERED LEG from the hip, SEVERED SHIN from the knee). A knee cut that left a crawler read "LEG BLOWN OFF, STILL
+ * CRAWLING" over a limb the prompt calls a shin, and most legs shot off go at the knee.
+ */
+export function limbLine(cut: 'shoulder' | 'elbow' | 'hip' | 'knee', killed: boolean): string {
+  if (cut === 'shoulder') return 'ARM TORN OFF';
+  if (cut === 'elbow') return 'FOREARM TORN OFF';
+  const what = cut === 'hip' ? 'LEG BLOWN OFF' : 'SHIN BLOWN OFF';
+  return killed ? what : `${what}, STILL CRAWLING`;
+}
+
+/**
  * The feed's line for the one who killed a raider. It carries the count too: the night's line for everyone ("RAIDER
  * DOWN, 3 LEFT") came right behind "RAIDER KILLED", so the killer read each death twice and two quick kills took all
  * four lines of the feed.

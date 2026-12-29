@@ -2150,5 +2150,22 @@ check(none === null, 'nothing near: full speed');
   check(meter && set && once, `health: the bar is a meter named Health for a screen reader (${meter ? 'a meter' : 'NOT a meter'}; its number ${set ? 'follows the health' : 'does NOT follow the health'}; the bare number ${once ? 'is not said twice' : 'is still read'})`);
 }
 
+// A leg shot off at the knee lies on the ground as a SEVERED SHIN (LIMB_NAME), and when it killed the feed said
+// SHIN BLOWN OFF. When the zombie lived the feed said "LEG BLOWN OFF, STILL CRAWLING" all the same, and that is how
+// most legs go (79 of 102 in a headless run). The feed's line and the hints' heads name the limb by its cut.
+{
+  const { limbLine } = await import('../src/ui/HUD') as { limbLine?: (cut: 'shoulder' | 'elbow' | 'hip' | 'knee', killed: boolean) => string };
+  const { LIMB_NAME } = await import('@dead-hours/shared');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const cuts = ['shoulder', 'elbow', 'hip', 'knee'] as const;
+  // Each line starts with the limb's own name (SEVERED SHIN: SHIN ...), killed or not.
+  const named = cuts.every((c) => [true, false].every((k) => (limbLine?.(c, k) ?? '').startsWith(`${LIMB_NAME[c].replace('SEVERED ', '')} `)));
+  const crawl = limbLine?.('knee', false) ?? '';
+  const right = crawl === 'SHIN BLOWN OFF, STILL CRAWLING' && limbLine?.('hip', false) === 'LEG BLOWN OFF, STILL CRAWLING' && limbLine?.('knee', true) === 'SHIN BLOWN OFF'
+    && limbLine?.('hip', true) === 'LEG BLOWN OFF' && limbLine?.('shoulder', false) === 'ARM TORN OFF' && limbLine?.('elbow', true) === 'FOREARM TORN OFF';
+  const used = /this\.hud\.feedLine\(limbLine\(cut, killed\)\);/.test(game) && (game.match(/this\.hud\.notify\(limbLine\(cut, true\), /g) ?? []).length === 2 && !/'LEG BLOWN OFF/.test(game);
+  check(named && right && used, `limbs: the feed names a severed limb by where it was cut (${crawl || 'no line'}; ${named ? 'as the limb on the ground is named' : 'NOT as the limb on the ground is named'}; the night ${used ? 'uses' : 'does NOT use'} it)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock, goalDoneLine, raiderKilledLine, syringesLine } from '../ui/HUD';
+import { HUD, clock, goalDoneLine, limbLine, raiderKilledLine, syringesLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -3715,13 +3715,14 @@ export class GameSession {
     if (!mine || performance.now() - this.burstAt < 250) return;
     this.cam.addTrauma(melee ? 0.12 : 0.06);
     const leg = isLeg(arm);
-    this.hud.feedLine(leg ? (killed ? (cut === 'hip' ? 'LEG BLOWN OFF' : 'SHIN BLOWN OFF') : 'LEG BLOWN OFF, STILL CRAWLING') : cut === 'shoulder' ? 'ARM TORN OFF' : 'FOREARM TORN OFF');
+    this.hud.feedLine(limbLine(cut, killed));
+    // The hints are headed by the same words as the feed's line (a shin was headed LEG, a forearm ARM).
     if (leg && !killed && !this.crawlHinted) {
       this.crawlHinted = true;
-      this.hud.notify('LEG BLOWN OFF', 'It is still coming. Finish it.', 2.8);
+      this.hud.notify(limbLine(cut, true), 'It is still coming. Finish it.', 2.8);
     } else if (!this.limbHinted) {
       this.limbHinted = true;
-      this.hud.notify(leg ? 'LEG BLOWN OFF' : 'ARM TORN OFF', 'Pick it up and beat them with it.', 2.8);
+      this.hud.notify(limbLine(cut, true), 'Pick it up and beat them with it.', 2.8);
     }
   }
 
