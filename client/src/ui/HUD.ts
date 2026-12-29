@@ -126,6 +126,7 @@ export class HUD {
   private promptKey = '';
   private health = 100;
   /** Halberg serum armor: a teal bar under the health bar while it lasts. */
+  private readonly hbar: HTMLElement;
   private readonly armorRow: HTMLElement;
   private readonly armorFill: HTMLElement;
   private readonly armorText: HTMLElement;
@@ -158,7 +159,10 @@ export class HUD {
   constructor(name: string) {
     this.fill = h('div', { class: 'fill', style: 'width:100%' });
     this.lag = h('div', { class: 'lag', style: 'width:100%' });
-    this.hp = h('span', {}, '100');
+    // To a screen reader the panel was the name and a bare number ("ALEXANDRA MORGAN 64") beside a bar that is only a
+    // drawn width. The bar is a meter named Health that carries the number, and the bare one is left out of its tree.
+    this.hp = h('span', { 'aria-hidden': 'true' }, '100');
+    this.hbar = h('div', { class: 'hbar', role: 'meter', 'aria-label': 'Health', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 100 }, this.lag, this.fill);
     this.prompt = h('div', { class: 'prompt' });
     // The night's own voice (THEY COME, a horde, the van, a supply drop): a status, so a screen reader says each one.
     this.notice = h('div', { class: 'notice', role: 'status', style: 'opacity:0' });
@@ -234,7 +238,7 @@ export class HUD {
       h('div', { class: 'vitals' },
         this.boostRow,
         h('div', { class: 'name' }, h('span', {}, name.toUpperCase()), this.hp),
-        h('div', { class: 'hbar' }, this.lag, this.fill),
+        this.hbar,
         this.armorRow,
         this.stance,
       ),
@@ -269,6 +273,8 @@ export class HUD {
     const dropped = v < this.health;
     this.health = v;
     this.hp.textContent = String(Math.ceil(v));
+    this.hbar.setAttribute('aria-valuemax', String(max));
+    this.hbar.setAttribute('aria-valuenow', String(Math.max(0, Math.ceil(v))));
     this.hp.classList.toggle('low', v / max < 0.3);
     gsap.to(this.fill, { width: `${pct}%`, duration: 0.2 });
     gsap.to(this.lag, { width: `${pct}%`, duration: 0.8, delay: dropped ? 0.35 : 0, ease: 'power2.out' });

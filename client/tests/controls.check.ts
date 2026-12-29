@@ -2139,5 +2139,16 @@ check(none === null, 'nothing near: full speed');
     `raid: the one who kills a raider reads it once, with the count (${some || 'no line'}; the last: ${last || 'no line'}; ${told ? 'fed' : 'NOT fed'}; the night's line ${once ? 'is left out once' : 'is NOT left out'})`);
 }
 
+// The health panel was the name and a bare number to a screen reader ("ALEXANDRA MORGAN 64"), beside a bar that is
+// only a drawn width. The bar is a meter named Health that carries the number as it changes, and the bare number is
+// left out of the tree (it would be said twice).
+{
+  const hud = readFileSync(new URL('../src/ui/HUD.ts', import.meta.url), 'utf8');
+  const meter = /this\.hbar = h\('div', \{ class: 'hbar', role: 'meter', 'aria-label': 'Health', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': 100 \}, this\.lag, this\.fill\);/.test(hud);
+  const set = /setHealth\(v: number, max: number\): void \{[^}]*this\.hbar\.setAttribute\('aria-valuemax', String\(max\)\);\s*this\.hbar\.setAttribute\('aria-valuenow', String\(Math\.max\(0, Math\.ceil\(v\)\)\)\);/.test(hud);
+  const once = /this\.hp = h\('span', \{ 'aria-hidden': 'true' \}, '100'\);/.test(hud);
+  check(meter && set && once, `health: the bar is a meter named Health for a screen reader (${meter ? 'a meter' : 'NOT a meter'}; its number ${set ? 'follows the health' : 'does NOT follow the health'}; the bare number ${once ? 'is not said twice' : 'is still read'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
