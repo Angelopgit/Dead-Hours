@@ -1203,6 +1203,20 @@ section('Interactables and death');
   check(sim.bandage('p1'), 'bandaging starts');
   run(sim, 3);
   check(sp.health === 90 && sp.bandages === 1, 'bandage heals 40');
+  // With the regen shot running the health fills while the dressing goes on (2.5 a second for 2.6 s): the bandage was
+  // gone and the feed read "HEALTH +0". It is kept, and the night says HEALTH FULL.
+  sim.drain();
+  sp.health = 97;
+  sp.boosts.regen = sim.time + 30;
+  const dressed = sim.bandage('p1');
+  const full = run(sim, 3).events;
+  check(dressed && sp.bandages === 1 && sp.health === 100 && sp.arsenal.action !== 'bandage' && !full.some((e) => e.type === 'playerHealed')
+    && full.some((e) => e.type === 'notice' && e.player === 'p1' && e.text === 'HEALTH FULL'), 'a bandage that would heal nothing is kept (the regen shot filled the health meanwhile)');
+  sp.health = 60;
+  sim.bandage('p1');
+  const healed = run(sim, 3).events.find((e) => e.type === 'playerHealed');
+  check(sp.bandages === 0 && sp.health === 100 && !!healed && healed.type === 'playerHealed' && healed.amount > 30, 'one that still heals is used as before');
+  delete sp.boosts.regen;
   const res = (() => { sim.damagePlayer(sp, 200, { x: 0, y: 0, z: 0 }); return sim.drain(); })();
   check(!sp.alive && res.some((e) => e.type === 'playerDied') && sim.phase === 'over', 'death ends the solo game');
   cleanup(sim, body);

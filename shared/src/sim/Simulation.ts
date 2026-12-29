@@ -2747,6 +2747,13 @@ export class Simulation {
         break;
       case 'bandaged': {
         if (p.bandages <= 0) break;
+        // Healed up while the dressing went on (the regen shot heals 6.5 in that time): the bandage is kept, not used
+        // up for nothing. The feed rounds what a bandage gave, so under half a point it read "HEALTH +0".
+        if (PLAYER.maxHealth - p.health < 0.5) {
+          this.emit({ type: 'bandage', player: p.id, stage: 'end' });
+          this.emit({ type: 'notice', player: p.id, text: 'HEALTH FULL' });
+          break;
+        }
         p.bandages--;
         const before = p.health;
         p.health = Math.min(PLAYER.maxHealth, p.health + COMBAT.bandageHeal);
