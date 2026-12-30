@@ -7,7 +7,7 @@
  */
 import {
   MAPLE_HOLLOW as map, Physics, initPhysics, RAPIER, GROUP, groups, createDoorBodies, buildNavGrid, Simulation, Mirror,
-  RAID, RAID_ROUTES, SUPPLY_DROPS, sampleRoute, routeAt, captureSnapshot, NAV_INDOOR, WEAPONS, decodeAppearance,
+  RAID, RAID_ROUTES, SUPPLY_DROPS, sampleRoute, routeAt, captureSnapshot, NAV_INDOOR, WEAPONS, decodeAppearance, BOOSTS, MELEE,
   type Vec3, type SimEvent, type NavGrid, type SimPlayer, type Raider,
 } from '../src/index';
 
@@ -216,6 +216,44 @@ section('How hard they hit');
   const mean = rates.reduce((a, b) => a + b, 0) / rates.length;
   check(rates.every((x) => x > 0), `every crew hits a survivor in the open (${rates.length} crews, ${Math.min(...rates).toFixed(1)} to ${Math.max(...rates).toFixed(1)} damage a second)`);
   check(mean > 3 && mean < 25, `they can be survived for a while: ${mean.toFixed(1)} damage a second on average on a survivor standing still in the open (${(100 / mean).toFixed(1)} s to go down)`);
+}
+
+section('A swing at a raider');
+{
+  // The strength shot says "your swings hit harder": a machete did 77 to a zombie and still 55 to a raider.
+  const { sim, p, run, events, done } = raidOn(3, STREET, 60, (s) => s.raid.raiders.length === RAID.raiders);
+  const full = RAID.health;
+  /** One machete swing at a raider nobody has struck yet: the damage the night reports for it. */
+  const swing = (): number | null => {
+    const t = sim.raid.raiders.find((x) => x.alive && x.health === full);
+    if (!t) return null;
+    let got: number | null = null;
+    const stand = () => {
+      noZombies(sim);
+      p.health = 100;
+      const m = p.motion;
+      m.pos.x = t.pos.x + 0.9; m.pos.y = t.pos.y; m.pos.z = t.pos.z;
+      m.yaw = Math.atan2(-(t.pos.x - m.pos.x), -(t.pos.z - m.pos.z));
+      m.pitch = 0;
+    };
+    for (let tries = 0; tries < 6 && got === null; tries++) {
+      run(1.5, stand);
+      const before = events.length;
+      sim.melee('A');
+      run(0.9, stand);
+      for (const e of events.slice(before)) if (e.type === 'raiderHit' && e.by === 'A' && e.melee && e.raider === t.id) got = e.damage;
+    }
+    return got;
+  };
+  sim.switchWeapon('A', 'melee');
+  run(1, () => { noZombies(sim); p.health = 100; });
+  const plain = done ? swing() : null;
+  p.boosts.strength = sim.time + 60;
+  const strong = done ? swing() : null;
+  const want = MELEE.machete.damage * RAID.zones.torso;
+  check(plain !== null && Math.abs(plain - want) < 0.01, `a machete swing does ${plain?.toFixed(1)} to a raider's body (${want})`);
+  check(strong !== null && Math.abs(strong - want * BOOSTS.strength.meleeDamage) < 0.01, `with the strength shot it does ${strong?.toFixed(1)} (${(want * BOOSTS.strength.meleeDamage).toFixed(1)}, as to a zombie)`);
+  sim.dispose();
 }
 
 section('Survivors in a house');

@@ -2810,6 +2810,8 @@ export class Simulation {
     }
     targets.sort((a, b) => a.d - b.d);
     this.noise(m.pos, club ? LIMBS.noise : md.noise, p.id);
+    // The strength shot: swings land harder, on the dead and on raiders alike (a raider took the plain blow).
+    const blow = (club ? club.damage : md.damage) * (this.boosted(p, 'strength') ? BOOSTS.strength.meleeDamage : 1);
     // A raider within the swing takes it too (the nearest one).
     let struck = false;
     for (const r of this.raid.raiders) {
@@ -2820,7 +2822,7 @@ export class Simulation {
       if (d > 0.3 && Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)) > arc / 2) continue;
       const dir = { x: dx / (d || 1), y: 0, z: dz / (d || 1) };
       const head = m.pitch > 0.12;
-      this.raid.hit(p, r, club ? club.damage : md.damage, head ? 'head' : 'torso', head ? r.eye : r.chest, dir, true);
+      this.raid.hit(p, r, blow, head ? 'head' : 'torso', head ? r.eye : r.chest, dir, true);
       struck = true;
     }
     if (struck && !targets.length) {
@@ -2856,7 +2858,7 @@ export class Simulation {
         zone = m.pitch > 0.12 ? 'head' : 'torso';
         at = { x: zc.x - dir.x * 0.2, y: zone === 'head' ? z.pos.y + 1.62 * z.scale : zc.y, z: zc.z - dir.z * 0.2 };
       }
-      const base = (club ? club.damage : md.damage) * (this.boosted(p, 'strength') ? BOOSTS.strength.meleeDamage : 1);
+      const base = blow;
       const zoneK = zone === 'head' ? (club ? LIMBS.headBonus : md.head) : zone === 'torso' ? 1 : ZONE_MULTIPLIER[zone];
       const share = i === 0 ? 1 : club ? 0.75 : md.share;
       // Blades cut toward taking the arm off; blunt weapons only bruise it.
