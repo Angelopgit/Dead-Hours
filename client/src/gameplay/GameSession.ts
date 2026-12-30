@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock, goalDoneLine, limbLine, raiderKilledLine, syringesLine } from '../ui/HUD';
+import { HUD, clock, goalDoneLine, limbLine, raiderKilledLine, syringesLine, tookLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -346,6 +346,8 @@ export class GameSession {
   private screamHinted = false;
   /** How many raiders were left when this survivor last killed one: the night's "RAIDER DOWN, N LEFT" for that death is not fed again. */
   private raiderToldLeft = 0;
+  /** The night's line for everyone about what this survivor has just taken (see tookLine): not fed to them as well. */
+  private tookTold = '';
   /** When a bloater last burst (the arms it tears off then go unannounced). */
   private burstAt = -1;
   private gripHinted = false;
@@ -3615,8 +3617,13 @@ export class GameSession {
           this.hud.notify('ALL WEAPONS RESUPPLIED', 'Every gun you carry is full.', 2.2);
         }
         else if (e.item === 'bandage') this.hud.feedLine(`BANDAGE +${e.amount}`);
-        else if (e.item === 'serum') this.hud.notify(`${SERUM.name.toUpperCase()} INJECTED`, `The dead's hits do ${Math.round((1 - SERUM.absorb) * 100)}% damage until it wears off.`, 3, 'rare');
-        else if (e.weapon && WEAPONS[e.weapon].exclusive) this.hud.notify(`${WEAPONS[e.weapon].model} EQUIPPED`, WEAPONS[e.weapon].description, 3, 'rare');
+        else if (e.item === 'serum') {
+          this.hud.notify(`${SERUM.name.toUpperCase()} INJECTED`, `The dead's hits do ${Math.round((1 - SERUM.absorb) * 100)}% damage until it wears off.`, 3, 'rare');
+          this.tookTold = tookLine(this.me.name, SERUM.name);
+        } else if (e.weapon && WEAPONS[e.weapon].exclusive) {
+          this.hud.notify(`${WEAPONS[e.weapon].model} EQUIPPED`, WEAPONS[e.weapon].description, 3, 'rare');
+          this.tookTold = tookLine(this.me.name, WEAPONS[e.weapon].model);
+        }
         else if (e.weapon) this.hud.feedLine(`${WEAPONS[e.weapon].model} EQUIPPED`);
         break;
       case 'notice':
@@ -3632,6 +3639,8 @@ export class GameSession {
           }
           // The killer has just read this death, with the count (see raiderKilledLine).
           else if (this.raiderToldLeft > 0 && e.text === `RAIDER DOWN, ${this.raiderToldLeft} LEFT`) this.raiderToldLeft = 0;
+          // The one who took it has just had their own notice for it (see tookLine).
+          else if (this.tookTold && e.text === this.tookTold) this.tookTold = '';
           else this.hud.feedLine(e.text);
         }
         break;

@@ -2133,7 +2133,7 @@ check(none === null, 'nothing near: full speed');
   const some = raiderKilledLine?.(3) ?? '', last = raiderKilledLine?.(0) ?? '';
   const told = /if \(e\.by === this\.myId\) \{\s*this\.hud\.feedLine\(raiderKilledLine\(e\.left\)\);\s*this\.raiderToldLeft = e\.left;\s*\}/.test(game);
   // The line left out is the very one the night words, and only the one for the death just read.
-  const once = /else if \(this\.raiderToldLeft > 0 && e\.text === `RAIDER DOWN, \$\{this\.raiderToldLeft\} LEFT`\) this\.raiderToldLeft = 0;\s*else this\.hud\.feedLine\(e\.text\);/.test(game)
+  const once = /else if \(this\.raiderToldLeft > 0 && e\.text === `RAIDER DOWN, \$\{this\.raiderToldLeft\} LEFT`\) this\.raiderToldLeft = 0;[^}]*?else this\.hud\.feedLine\(e\.text\);/.test(game)
     && /if \(left > 0\) this\.sim\.emit\(\{ type: 'notice', player: null, text: `RAIDER DOWN, \$\{left\} LEFT` \}\);/.test(raid);
   check(told && once && some === 'RAIDER KILLED, 3 LEFT' && last === 'RAIDER KILLED',
     `raid: the one who kills a raider reads it once, with the count (${some || 'no line'}; the last: ${last || 'no line'}; ${told ? 'fed' : 'NOT fed'}; the night's line ${once ? 'is left out once' : 'is NOT left out'})`);
@@ -2165,6 +2165,23 @@ check(none === null, 'nothing near: full speed');
     && limbLine?.('hip', true) === 'LEG BLOWN OFF' && limbLine?.('shoulder', false) === 'ARM TORN OFF' && limbLine?.('elbow', true) === 'FOREARM TORN OFF';
   const used = /this\.hud\.feedLine\(limbLine\(cut, killed\)\);/.test(game) && (game.match(/this\.hud\.notify\(limbLine\(cut, true\), /g) ?? []).length === 2 && !/'LEG BLOWN OFF/.test(game);
   check(named && right && used, `limbs: the feed names a severed limb by where it was cut (${crawl || 'no line'}; ${named ? 'as the limb on the ground is named' : 'NOT as the limb on the ground is named'}; the night ${used ? 'uses' : 'does NOT use'} it)`);
+}
+
+// Whoever takes a rare gun or the serum has their own notice (AT4 EQUIPPED), and also got the night's line for
+// everyone in their feed: "SURVIVOR TOOK THE AT4", in a solo night too, with nobody there to tell. The taker's feed
+// leaves that one line out; everyone else's is as it was.
+{
+  const { tookLine } = await import('../src/ui/HUD') as { tookLine?: (name: string, what: string) => string };
+  const { WEAPONS, SERUM } = await import('@dead-hours/shared');
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const sim = readFileSync(new URL('../../shared/src/sim/Simulation.ts', import.meta.url), 'utf8');
+  // The line is the night's own, letter for letter, for the serum and for every rare gun.
+  const worded = /text: `\$\{p\.name\.toUpperCase\(\)\} TOOK THE \$\{SERUM\.name\.toUpperCase\(\)\}` \}/.test(sim) && /text: `\$\{p\.name\.toUpperCase\(\)\} TOOK THE \$\{WEAPONS\[it\.weapon\]\.model\}` \}/.test(sim);
+  const rare = Object.values(WEAPONS).filter((w) => w.exclusive);
+  const same = rare.length > 0 && rare.every((w) => tookLine?.('Rivera', w.model) === `RIVERA TOOK THE ${w.model}`) && tookLine?.('Rivera', SERUM.name) === `RIVERA TOOK THE ${SERUM.name.toUpperCase()}`;
+  const set = /this\.tookTold = tookLine\(this\.me\.name, SERUM\.name\);/.test(game) && /this\.tookTold = tookLine\(this\.me\.name, WEAPONS\[e\.weapon\]\.model\);/.test(game);
+  const once = /else if \(this\.tookTold && e\.text === this\.tookTold\) this\.tookTold = '';\s*else this\.hud\.feedLine\(e\.text\);/.test(game);
+  check(worded && same && set && once, `pickups: the one who takes a rare gun or the serum is not also told so by name (${tookLine?.('Rivera', 'AT4') || 'no line'}; ${worded && same ? 'the night\'s own words' : 'NOT the night\'s words'}; ${set ? 'kept at the pickup' : 'NOT kept'}; ${once ? 'left out once' : 'NOT left out'})`);
 }
 
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');

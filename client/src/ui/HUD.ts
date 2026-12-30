@@ -64,6 +64,15 @@ export function syringesLine(n: number): string {
 }
 
 /**
+ * The night's line for everyone when a survivor takes a rare gun or the serum ("RIVERA TOOK THE AT4"), as Simulation.use
+ * words it. The one who took it has their own notice (AT4 EQUIPPED), so their feed leaves this one out: it read as
+ * someone else's doing, and in a solo night as "SURVIVOR TOOK THE AT4" with nobody there to tell.
+ */
+export function tookLine(name: string, what: string): string {
+  return `${name.toUpperCase()} TOOK THE ${what.toUpperCase()}`;
+}
+
+/**
  * The feed's line for a limb this survivor took off a zombie, named by where it was cut, as the limb on the ground is
  * (SEVERED LEG from the hip, SEVERED SHIN from the knee). A knee cut that left a crawler read "LEG BLOWN OFF, STILL
  * CRAWLING" over a limb the prompt calls a shin, and most legs shot off go at the knee.
