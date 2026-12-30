@@ -2184,5 +2184,17 @@ check(none === null, 'nothing near: full speed');
   check(worded && same && set && once, `pickups: the one who takes a rare gun or the serum is not also told so by name (${tookLine?.('Rivera', 'AT4') || 'no line'}; ${worded && same ? 'the night\'s own words' : 'NOT the night\'s words'}; ${set ? 'kept at the pickup' : 'NOT kept'}; ${once ? 'left out once' : 'NOT left out'})`);
 }
 
+// The first night's second step reads "Take ammo or bandages: there are crates and first aid boxes in the house". It
+// was ticked by any pickup: the rifle swapped for the SMG at the weapon table ticked it with no supplies taken (seen
+// in a solo night), and so did a bat picked up. Only ammunition and bandages tick it.
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const marks = game.match(/^.*this\.firstNight\.mark\('stock'\);.*$/gm) ?? [];
+  const only = marks.length === 1 && /^\s*if \(e\.item === 'ammo' \|\| e\.item === 'supply' \|\| e\.item === 'bandage'\) this\.firstNight\.mark\('stock'\);$/.test(marks[0]);
+  const { FirstNight } = await import('../src/gameplay/FirstNight');
+  const row = new FirstNight(true).rows(() => 'G')[1]?.text ?? '';
+  check(only && /^Take ammo or bandages/.test(row), `first night: only ammunition and bandages tick "${row.split(':')[0]}" (${only ? 'a swapped or found weapon does not' : `ticked by: ${marks.map((m) => m.trim()).join(' / ') || 'NOTHING'}`})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

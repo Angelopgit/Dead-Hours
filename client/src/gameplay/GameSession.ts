@@ -3609,7 +3609,9 @@ export class GameSession {
       case 'pickup':
         if (e.player !== this.myId) break;
         audio.pickup(e.item);
-        this.firstNight.mark('stock');
+        // The first night's step is "Take ammo or bandages": a crate, a drop's rounds or a first aid box. A rifle swapped
+        // at the weapon table or a bat picked up is a pickup too, and ticked it with no supplies taken.
+        if (e.item === 'ammo' || e.item === 'supply' || e.item === 'bandage') this.firstNight.mark('stock');
         if (e.item === 'ammo') this.hud.feedLine(`AMMUNITION +${e.amount}`);
         else if (e.item === 'supply') {
           this.sharesTaken.set(e.source, (this.sharesTaken.get(e.source) ?? 0) + 1);
