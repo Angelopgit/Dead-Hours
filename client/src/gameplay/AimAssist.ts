@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Simulation } from '@dead-hours/shared';
+import { RAID, type Simulation } from '@dead-hours/shared';
 import type { Physics, RAPIER } from '../core/Physics';
 import type { AimAssist as Level } from '../core/Settings';
 
@@ -23,9 +23,10 @@ export function aimHelped(device: 'mouse' | 'pad' | 'touch', handsTaken: boolean
 
 /**
  * Aim assist for sticks and thumbs, which are far less precise than a mouse. Near the crosshair a
- * zombie slows turning (friction) and, while the player is moving or turning, the view drifts onto
- * its chest (magnetism). It never turns the view on its own when the player is still, never looks
- * through walls, and is off for the mouse.
+ * zombie or a raider slows turning (friction) and, while the player is moving or turning, the view
+ * drifts onto its chest (magnetism). It never turns the view on its own when the player is still,
+ * never looks through walls, and is off for the mouse. Raiders were left out: the one target that
+ * shoots back got no help.
  */
 export class AimAssist {
   private snapT = 0;
@@ -52,20 +53,24 @@ export class AimAssist {
     const cone = aiming ? CONE_AIM : CONE_HIP;
     let best = Infinity;
     let bx = 0, by = 0, bz = 0, bd = 0;
+    /** A body with its chest at (px, cy, pz): kept if it is the nearest to the crosshair so far. */
+    const consider = (px: number, cy: number, pz: number, radius: number): void => {
+      const x = px - origin.x, y = cy - origin.y, zz = pz - origin.z;
+      const d = Math.hypot(x, y, zz);
+      if (d > RANGE || d < 0.6) return;
+      const cos = (x * dir.x + y * dir.y + zz * dir.z) / d;
+      // The body's own width counts, so close ones are easier to stay on.
+      const ang = Math.acos(Math.min(1, cos)) - Math.atan(radius / d);
+      if (ang > cone || ang >= best) return;
+      best = ang;
+      bx = x; by = y; bz = zz; bd = d;
+    };
     for (const z of sim.zombies) {
       if (!z.alive) continue;
       // Chest height (crawlers are low to the ground).
-      const cy = z.crawling ? z.chest.y : z.pos.y + z.def.height * z.scale * 0.68;
-      const x = z.pos.x - origin.x, y = cy - origin.y, zz = z.pos.z - origin.z;
-      const d = Math.hypot(x, y, zz);
-      if (d > RANGE || d < 0.6) continue;
-      const cos = (x * dir.x + y * dir.y + zz * dir.z) / d;
-      // The body's own width counts, so close zombies are easier to stay on.
-      const ang = Math.acos(Math.min(1, cos)) - Math.atan((z.def.radius * z.scale) / d);
-      if (ang > cone || ang >= best) continue;
-      best = ang;
-      bx = x; by = y; bz = zz; bd = d;
+      consider(z.pos.x, z.crawling ? z.chest.y : z.pos.y + z.def.height * z.scale * 0.68, z.pos.z, z.def.radius * z.scale);
     }
+    for (const r of sim.raid.raiders) if (r.alive) consider(r.pos.x, r.chest.y, r.pos.z, RAID.radius);
     if (best === Infinity) return null;
     this.to.set(bx, by, bz).divideScalar(bd);
     const hit = this.physics.raycast(origin.x, origin.y, origin.z, this.to.x, this.to.y, this.to.z, bd, undefined, this.seeThrough);

@@ -42,7 +42,7 @@ function run(sim: Simulation, start: number, opts: { aiming: boolean; active: bo
   return Math.abs(THREE.MathUtils.radToDeg(want - yaw));
 }
 
-const sim = { zombies: [zombie(0, -12)] } as unknown as Simulation;
+const sim = { zombies: [zombie(0, -12)], raid: { raiders: [] } } as unknown as Simulation;
 const off = THREE.MathUtils.degToRad(4);
 
 console.log('Aim assist');
@@ -59,14 +59,37 @@ check(Math.abs(run(sim, far, { aiming: true, active: true }) - 15) < 0.01, 'a zo
 wall = 5;
 check(Math.abs(run(sim, off, { aiming: true, active: true }) - 4) < 0.01, 'behind a wall: no pull');
 wall = null;
-check(Math.abs(run({ zombies: [zombie(0, -12, false)] } as unknown as Simulation, off, { aiming: true, active: true }) - 4) < 0.01, 'dead zombies are ignored');
-check(Math.abs(run({ zombies: [zombie(0, -80)] } as unknown as Simulation, THREE.MathUtils.degToRad(1), { aiming: true, active: true }) - 1) < 0.01, 'out of range (80 m) is ignored');
+check(Math.abs(run({ zombies: [zombie(0, -12, false)], raid: { raiders: [] } } as unknown as Simulation, off, { aiming: true, active: true }) - 4) < 0.01, 'dead zombies are ignored');
+check(Math.abs(run({ zombies: [zombie(0, -80)], raid: { raiders: [] } } as unknown as Simulation, THREE.MathUtils.degToRad(1), { aiming: true, active: true }) - 1) < 0.01, 'out of range (80 m) is ignored');
 
 const a = new AimAssist(physics);
 const on = a.update(1 / 60, sim, origin, dirFor(0, chestPitch), 0, chestPitch, true, false, 'standard');
 check(!!on && on.friction < 0.6, `on target: turning slows (friction ${on?.friction.toFixed(2)})`);
-const none = a.update(1 / 60, { zombies: [] } as unknown as Simulation, origin, dirFor(0, 0), 0, 0, true, false, 'standard');
+const none = a.update(1 / 60, { zombies: [], raid: { raiders: [] } } as unknown as Simulation, origin, dirFor(0, 0), 0, 0, true, false, 'standard');
 check(none === null, 'nothing near: full speed');
+// Raiders are targets too: the assist only looked at the dead, so the one enemy that shoots back got no help.
+{
+  const raider = (x: number, z: number, alive = true) => ({ alive, pos: { x, y: 0, z }, chest: { x, y: 1.25, z } });
+  const raid = (r: ReturnType<typeof raider>) => ({ zombies: [], raid: { raiders: [r] } }) as unknown as Simulation;
+  const rp = Math.atan2(1.25 - 1.6, 12);
+  const slowed = new AimAssist(physics).update(1 / 60, raid(raider(0, -12)), origin, dirFor(0, rp), 0, rp, true, false, 'standard');
+  check(!!slowed && slowed.friction < 0.6, `on a raider: turning slows (friction ${slowed?.friction.toFixed(2)})`);
+  const pull = (r: ReturnType<typeof raider>) => {
+    const as = new AimAssist(physics);
+    let yaw = off, pitch = rp;
+    for (let i = 0; i < 60; i++) {
+      const res = as.update(1 / 60, raid(r), origin, dirFor(yaw, pitch), yaw, pitch, true, true, 'standard');
+      if (res) { yaw += res.yaw; pitch += res.pitch; }
+    }
+    return Math.abs(THREE.MathUtils.radToDeg(yaw));
+  };
+  const left = pull(raider(0, -12));
+  check(left < 0.5, `aiming and moving: pulls onto a raider 4° off the crosshair (${left.toFixed(2)}° left)`);
+  check(Math.abs(pull(raider(0, -12, false)) - 4) < 0.01, 'a dead raider is ignored');
+  wall = 5;
+  check(Math.abs(pull(raider(0, -12)) - 4) < 0.01, 'a raider behind a wall: no pull');
+  wall = null;
+}
 // The help is for hands that can shoot. At a car's wheel it was already off; in a bike's saddle and down on the ground
 // it still ran, and with no gun up and no crosshair the view was drawn onto the nearest of the dead and turned slower.
 {
