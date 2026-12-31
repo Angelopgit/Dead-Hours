@@ -253,6 +253,39 @@ section('A swing at a raider');
   const want = MELEE.machete.damage * RAID.zones.torso;
   check(plain !== null && Math.abs(plain - want) < 0.01, `a machete swing does ${plain?.toFixed(1)} to a raider's body (${want})`);
   check(strong !== null && Math.abs(strong - want * BOOSTS.strength.meleeDamage) < 0.01, `with the strength shot it does ${strong?.toFixed(1)} (${(want * BOOSTS.strength.meleeDamage).toFixed(1)}, as to a zombie)`);
+  // A wall between stops the blow, as it does for the dead: from inside the Mercer house a swing cut a raider
+  // standing outside its front wall (55 through the plaster).
+  delete p.boosts.strength;
+  const front = map.windows.find((w) => w.houseId === 'house-ne' && w.axis === 'x' && w.outward === 1);
+  const floorAt = (x: number, z: number) => { const d = physics.raycast(x, 3, z, 0, -1, 0, 10); return d === null ? 0 : 3 - d; };
+  // A stretch of that wall with no window in it, the survivor 0.8 m inside and the raider 0.9 m outside.
+  const wallX = front ? [1.6, -1.6, 2.2, -2.2, 2.8, -2.8, 3.4, -3.4].map((dx) => front.x + dx).find((x) => {
+    const y = physics.raycast(x, 2.2, front.z - 0.8, 0, -1, 0, 10);
+    const h = y === null ? null : physics.raycastHit(x, 2.2 - y + 1.25, front.z - 0.8, 0, 0, 1, 3);
+    return !!h && h.distance < 1.2 && h.surface !== 'glass' && physics.raycast(x, floorAt(x, front.z + 0.9) + 1.25, front.z + 3.4, 0, 0, -1, 2.4) === null;
+  }) : undefined;
+  const t = sim.raid.raiders.find((x) => x.alive);
+  check(wallX !== undefined && !!t, `found a stretch of the Mercer house's front wall (x ${wallX?.toFixed(1)})`);
+  if (front && wallX !== undefined && t) {
+    const d = physics.raycast(wallX, 2.2, front.z - 0.8, 0, -1, 0, 10) ?? 2.2;
+    const inside = { x: wallX, y: 2.2 - d, z: front.z - 0.8 };
+    const outside = { x: wallX, y: floorAt(wallX, front.z + 0.9), z: front.z + 0.9 };
+    const hold = () => {
+      noZombies(sim);
+      p.health = 100;
+      const m = p.motion;
+      m.pos.x = inside.x; m.pos.y = inside.y; m.pos.z = inside.z;
+      m.yaw = Math.PI; m.pitch = 0;
+      t.motion.pos.x = outside.x; t.motion.pos.y = outside.y; t.motion.pos.z = outside.z;
+      if (t.alive) t.body?.setTranslation({ x: outside.x, y: outside.y + RAID.height / 2 + 0.02, z: outside.z }, true);
+    };
+    run(1.5, hold);
+    const before = events.length, health = t.health;
+    const swung = sim.melee('A');
+    run(0.9, hold);
+    const hits = events.slice(before).filter((e) => e.type === 'raiderHit' && e.by === 'A' && e.melee);
+    check(swung && hits.length === 0 && t.health === health, `a swing from inside does not reach a raider ${(outside.z - inside.z).toFixed(1)} m away outside the wall (${hits.length} hits, its health ${health.toFixed(0)} -> ${t.health.toFixed(0)})`);
+  }
   sim.dispose();
 }
 

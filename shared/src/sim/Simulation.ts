@@ -2820,6 +2820,12 @@ export class Simulation {
       const d = Math.hypot(dx, dz);
       if (d > reach + 0.35 || Math.abs(r.pos.y - m.pos.y) > 1.3) continue;
       if (d > 0.3 && Math.acos(clamp((dx * fx + dz * fz) / d, -1, 1)) > arc / 2) continue;
+      // A wall between stops the blow, as it does for the dead: a swing indoors cut a raider outside the wall.
+      const rc = r.chest;
+      const lx = rc.x - chest.x, ly = rc.y - chest.y, lz = rc.z - chest.z;
+      const ll = Math.hypot(lx, ly, lz) || 1;
+      const wall = this.physics.raycast(chest.x, chest.y, chest.z, lx / ll, ly / ll, lz / ll, ll);
+      if (wall !== null && wall < ll - 0.3) continue;
       const dir = { x: dx / (d || 1), y: 0, z: dz / (d || 1) };
       const head = m.pitch > 0.12;
       this.raid.hit(p, r, blow, head ? 'head' : 'torso', head ? r.eye : r.chest, dir, true);
