@@ -102,6 +102,14 @@ export function areaNameDue(noticeUp: string, lastArea: string): boolean {
   return !noticeUp || noticeUp === lastArea;
 }
 
+/**
+ * How far a dose's colour comes up over the screen's edges and in how many seconds. With Reduced flashing on it
+ * rises slowly and a third as far: it was the one flash over the whole screen the setting left as it was.
+ */
+export function boostFlashShape(reduced: boolean): { peak: number; rise: number } {
+  return reduced ? { peak: 0.3, rise: 0.6 } : { peak: 0.85, rise: 0.12 };
+}
+
 /** Seconds a notice takes to come up and to fade (its hold between them is each notice's own). */
 const NOTICE_IN = 0.9;
 const NOTICE_OUT = 1.2;
@@ -358,8 +366,9 @@ export class HUD {
   boostFlash(color: number): void {
     this.flash.style.setProperty('--c', `#${color.toString(16).padStart(6, '0')}`);
     gsap.killTweensOf(this.flash);
+    const { peak, rise } = boostFlashShape(settings.value.accessibility.reducedFlashing);
     gsap.timeline()
-      .fromTo(this.flash, { opacity: 0 }, { opacity: 0.85, duration: 0.12, ease: 'power2.out' })
+      .fromTo(this.flash, { opacity: 0 }, { opacity: peak, duration: rise, ease: 'power2.out' })
       .to(this.flash, { opacity: 0, duration: 1.4, ease: 'power2.in' });
   }
 

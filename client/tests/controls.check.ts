@@ -2257,5 +2257,33 @@ check(none === null, 'nothing near: full speed');
     `notices: an area's name waits for the notice that is up (${asked ? 'asked before it goes up' : 'NOT asked'}; ${rule ? 'held under a warning, free after its own kind' : 'RULE WRONG'}; the HUD says "${up}" is up, "${still}" 6 s on and "${gone}" once it has faded)`);
 }
 
+// A syringe going in washes the screen's edges with its colour: up to 0.85 in 0.12 s, whatever Reduced flashing said
+// (lightning, muzzle flashes, fire and the flare all soften with it). With the setting on it comes up slowly and far
+// less; with it off it is as it was.
+{
+  const { boostFlashShape, HUD } = await import('../src/ui/HUD') as { boostFlashShape?: (reduced: boolean) => { peak: number; rise: number }; HUD: typeof import('../src/ui/HUD').HUD };
+  const gsap = (await import('gsap')).default;
+  const { settings } = await import('../src/core/Settings');
+  const was = settings.value.accessibility.reducedFlashing;
+  const flashed = (reduced: boolean): { peak: number; rise: number; colour: string } => {
+    settings.update((s) => { s.accessibility.reducedFlashing = reduced; });
+    let colour = '';
+    const flash = { opacity: 0, style: { setProperty: (_k: string, v: string): void => { colour = v; } } };
+    const hud = Object.create(HUD.prototype) as { flash: unknown };
+    hud.flash = flash;
+    (HUD.prototype.boostFlash as (this: unknown, color: number) => void).call(hud, 0xd8443a);
+    const tweens = gsap.getTweensOf(flash);
+    const shape = { peak: Math.max(0, ...tweens.map((t) => Number(t.vars.opacity) || 0)), rise: tweens[0]?.duration() ?? 0, colour };
+    gsap.killTweensOf(flash);
+    return shape;
+  };
+  const off = flashed(false), on = flashed(true);
+  settings.update((s) => { s.accessibility.reducedFlashing = was; });
+  const rule = boostFlashShape ? boostFlashShape(true) : null;
+  check(off.peak === 0.85 && off.rise === 0.12 && off.colour === '#d8443a' && on.peak <= 0.35 && on.rise >= 0.5 && on.colour === '#d8443a'
+    && !!rule && rule.peak === on.peak && rule.rise === on.rise,
+    `reduced flashing: a syringe's colour over the screen comes up to ${on.peak} in ${on.rise} s with it on (${off.peak} in ${off.rise} s with it off)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
