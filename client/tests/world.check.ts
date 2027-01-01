@@ -606,5 +606,32 @@ console.log('Wheels go quiet behind the solo pause menu');
   else console.log('  ok   a frozen frame feeds no rolling loops: boards and bikes are silent behind the solo pause menu');
 }
 
+console.log('Place names on the way from Hale Street to the yards');
+{
+  // The name under a survivor is the first area on the map's list that holds them (GameSession.areaAt), and it goes
+  // up as a notice when it changes. The side yard between two houses had no name but the town's, the last on the
+  // list: from the street to a backyard it read HALE STREET, VESPER, BACKYARDS.
+  const town = map.name.toUpperCase();
+  const nameAt = (x: number, z: number): string => map.areas.find((a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1 && (a.y0 === undefined || 0.2 >= a.y0) && (a.y1 === undefined || 0.2 <= a.y1))?.name ?? town;
+  const yards = map.areas.filter((a) => a.name === 'BACKYARDS' && Math.abs(a.z0) < 52 && Math.abs(a.z1) < 52);
+  const x0 = Math.min(...yards.map((a) => a.x0)), x1 = Math.max(...yards.map((a) => a.x1));
+  let walks = 0;
+  const bare: string[] = [];
+  for (let x = Math.ceil(x0) + 0.5; x < x1; x++) {
+    for (const side of [-1, 1]) {
+      walks++;
+      const seen: string[] = [];
+      for (let d = 10; d <= 51.5; d += 0.25) {
+        const name = nameAt(x, side * d);
+        if (name !== seen[seen.length - 1]) seen.push(name);
+      }
+      if (seen.includes(town) && bare.length < 3) bare.push(`x ${x}, ${side < 0 ? 'south' : 'north'}: ${seen.join(', ')}`);
+      else if (seen.includes(town)) bare.push('');
+    }
+  }
+  if (yards.length !== 2 || bare.length) fail(`${bare.length} of ${walks} walks from the street to the alley pass ground named only ${town} (${bare.filter(Boolean).join('; ')})`);
+  else console.log(`  ok   ${walks} walks from the street to the alley's far edge, a metre apart on both sides: the street, a house, the yards, the alley (never just ${town})`);
+}
+
 console.log(failures ? `\n${failures} FAILURES` : '\nALL WORLD CHECKS PASSED');
 process.exit(failures ? 1 : 0);

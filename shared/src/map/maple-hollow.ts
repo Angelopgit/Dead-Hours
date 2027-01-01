@@ -532,10 +532,13 @@ function backyards(b: MapBuilder): void {
   b.light({ kind: 'point', x: -30, y: 6.0, z: -45.25, color: 0xffb36b, intensity: 22, range: 14, decay: 1.8, fixture: 'none' });
   b.light({ kind: 'point', x: 22, y: 6.0, z: 45.25, color: 0xffb36b, intensity: 18, range: 13, decay: 1.8, fixture: 'none' });
 
-  b.area('BACK ALLEY', BIRCH + RW, 76, -50, -44);
-  b.area('BACK ALLEY', BIRCH + RW, 66, 44, 50);
-  b.area('BACKYARDS', BIRCH + RW, 66, -44, -25);
-  b.area('BACKYARDS', BIRCH + RW, 66, 25, 44);
+  // The yards run from the street's edge (16) to the alley and the alley to the woods (52), as Kinney Street's do.
+  // They began behind the houses (25) and the alley ended at 50: the side yard between two houses and a strip
+  // behind the alley had no name but the town's, which went up as a place on the way from the street to a yard.
+  b.area('BACK ALLEY', BIRCH + RW, 76, -52, -44);
+  b.area('BACK ALLEY', BIRCH + RW, 66, 44, 52);
+  b.area('BACKYARDS', BIRCH + RW, 66, -44, -16);
+  b.area('BACKYARDS', BIRCH + RW, 66, 16, 44);
 }
 
 function frontYards(b: MapBuilder): void {
