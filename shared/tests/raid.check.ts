@@ -289,6 +289,57 @@ section('A swing at a raider');
   sim.dispose();
 }
 
+section('A round, a bottle or a grenade at a raider');
+{
+  // A launcher's round, a Molotov and a grenade strike the dead (the round bursts on them, the bottle breaks, the
+  // grenade drops at their feet) and went straight through one of the crew: sent at a raider's chest 5 m up the
+  // street, the round burst 10.6 m past them, the bottle broke 5.3 m past and the grenade went off 12.4 m past.
+  const { sim, p, run, events, done } = raidOn(3, STREET, 60, (s) => s.raid.raiders.length === RAID.raiders);
+  const floorAt = (x: number, z: number) => { const d = physics.raycast(x, 3, z, 0, -1, 0, 10); return d === null ? 0 : 3 - d; };
+  const a = { x: 0, y: floorAt(0, 8), z: 8 }, b = { x: 0, y: floorAt(0, 13), z: 13 };
+  const sent = (what: 'round' | 'molotov' | 'frag'): { far: number; took: number } | null => {
+    const t = done ? sim.raid.raiders.find((x) => x.alive && x.health === RAID.health) : undefined;
+    if (!t) return null;
+    // The survivor and that raider stand where they are put; the rest of the crew is kept out of the way.
+    const hold = () => {
+      noZombies(sim);
+      p.health = 100;
+      const m = p.motion;
+      m.pos.x = a.x; m.pos.y = a.y; m.pos.z = a.z;
+      m.yaw = Math.PI; m.pitch = 0;
+      sim.raid.raiders.forEach((o, k) => {
+        if (!o.alive) return;
+        const at = o === t ? b : { x: 60 + k * 3, y: floorAt(60 + k * 3, -60), z: -60 };
+        o.motion.pos.x = at.x; o.motion.pos.y = at.y; o.motion.pos.z = at.z;
+        o.body?.setTranslation({ x: at.x, y: at.y + RAID.height / 2 + 0.02, z: at.z }, true);
+      });
+    };
+    run(0.4, hold);
+    const before = events.length, health = t.health;
+    const eye = p.eye, chest = t.chest;
+    const l = Math.hypot(chest.x - eye.x, chest.y - eye.y, chest.z - eye.z);
+    let dir = { x: (chest.x - eye.x) / l, y: (chest.y - eye.y) / l, z: (chest.z - eye.z) / l };
+    if (what === 'round') {
+      // The launcher lifts its round: aimed that much lower, its path goes through the chest.
+      const pitch = Math.asin(dir.y) - (WEAPONS.mgl.launch?.lift ?? 0.045);
+      const h = Math.hypot(dir.x, dir.z);
+      dir = { x: (dir.x / h) * Math.cos(pitch), y: Math.sin(pitch), z: (dir.z / h) * Math.cos(pitch) };
+      sim.explosives.launch(p, eye, dir, WEAPONS.mgl);
+    } else {
+      sim.explosives.release(p, what, { origin: eye, dir });
+    }
+    run(4, hold);
+    const ended = events.slice(before).find((e) => e.type === (what === 'molotov' ? 'fire' : 'explosion')) as { pos: Vec3 } | undefined;
+    sim.explosives.fires.length = 0;
+    return ended ? { far: Math.hypot(ended.pos.x - b.x, ended.pos.z - b.z), took: health - t.health } : null;
+  };
+  const round = sent('round'), frag = sent('frag'), bottle = sent('molotov');
+  check(!!round && round.far < 1 && round.took > 0, `a launcher's round bursts on the raider it strikes (${round ? `${round.far.toFixed(1)} m from them, they took ${round.took.toFixed(0)}` : 'NOTHING BURST'})`);
+  check(!!frag && frag.far < 1.5 && frag.took > 0, `a grenade knocks off a raider and drops at their feet (${frag ? `went off ${frag.far.toFixed(1)} m from them, they took ${frag.took.toFixed(0)}` : 'NOTHING BURST'})`);
+  check(!!bottle && bottle.far < 1.5, `a Molotov breaks on the raider it strikes (${bottle ? `${bottle.far.toFixed(1)} m from them` : 'NOTHING BROKE'})`);
+  sim.dispose();
+}
+
 section('Survivors in a house');
 {
   // At the Mercer house's front window, looking out at the street.

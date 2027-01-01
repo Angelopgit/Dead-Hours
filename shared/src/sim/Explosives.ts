@@ -3,6 +3,7 @@ import { BLAST, FIRE, SHELL, THROWABLES, THROWING, type ThrowableDef, type Throw
 import type { HitZone, WeaponDef } from '../config/weapons';
 import type { ArmZone } from '../config/limbs';
 import { PLAYER } from '../config/player';
+import { RAID } from '../config/raid';
 import { BREACH } from '../config/destruction';
 import { along, type ZoneShape } from './hitzones';
 import { clamp, dist2D, type Vec3 } from './math';
@@ -10,6 +11,9 @@ import type { Zombie } from './Zombie';
 import type { SimPlayer, Simulation } from './Simulation';
 import type { GibPart } from './events';
 import type { Volatile } from './Volatiles';
+
+/** Someone a thrown thing struck: where they stand (their feet) and how tall they are. */
+interface Struck { pos: Vec3; height: number }
 
 /** What sets a blast apart from a plain frag grenade's. */
 export interface BlastOptions {
@@ -215,11 +219,11 @@ export class Explosives {
         const speed = Math.hypot(t.vel.x, t.vel.y, t.vel.z);
         const hit = flightStep(sim.physics, t, SHELL, dt, (c, at, d) => sim.smashPane(c, at, d));
         // Fast enough to step over a body in one tick: the path is checked, not only where it ends.
-        const z = this.zombieOn(before, t.pos, SHELL.radius);
+        const z = this.bodyOn(before, t.pos, SHELL.radius);
         const stopped = Math.hypot(t.vel.x, t.vel.y, t.vel.z) < speed * 0.8;
         if (z || hit || stopped || t.rest || sim.time - t.thrownAt > THROWING.maxFlight) {
           this.thrown.splice(i, 1);
-          const wounded = this.explode(z ? { x: z.pos.x, y: Math.max(z.pos.y, Math.min(t.pos.y, z.pos.y + z.def.height)), z: z.pos.z } : t.pos, t.by, t.id, { power: t.shell });
+          const wounded = this.explode(z ? { x: z.pos.x, y: Math.max(z.pos.y, Math.min(t.pos.y, z.pos.y + z.height)), z: z.pos.z } : t.pos, t.by, t.id, { power: t.shell });
           // The launcher's round was counted as fired when it left: it is a hit if its burst wounded anyone.
           if (wounded > 0) t.by.stats.shotsHit++;
         }
@@ -228,7 +232,7 @@ export class Explosives {
       const def = THROWABLES[t.kind];
       const hit = flightStep(sim.physics, t, def, dt, (c, at, d) => sim.smashPane(c, at, d));
       if (t.kind === 'molotov') {
-        const z = this.zombieAt(t.pos, def.radius);
+        const z = this.bodyAt(t.pos, def.radius);
         if (z || (hit && hit.speed > THROWING.shatterSpeed) || t.rest || sim.time - t.thrownAt > THROWING.maxFlight) {
           this.thrown.splice(i, 1);
           this.shatter(t, hit?.normal ?? { x: 0, y: 1, z: 0 });
@@ -236,7 +240,7 @@ export class Explosives {
         }
       } else {
         // A grenade knocks off whoever it hits and drops at their feet.
-        const z = !t.rest ? this.zombieAt(t.pos, def.radius) : null;
+        const z = !t.rest ? this.bodyAt(t.pos, def.radius) : null;
         if (z) {
           const hl = Math.hypot(t.vel.x, t.vel.z) || 1;
           t.vel.x = (-t.vel.x / hl) * 0.8;
@@ -265,8 +269,11 @@ export class Explosives {
     }
   }
 
-  /** A zombie whose body the point is inside (thrown things hitting someone). */
-  private zombieAt(p: Vec3, r: number): Zombie | null {
+  /**
+   * Whoever's body the point is inside (thrown things hitting someone): a zombie, or one of the raid's crew. A
+   * launcher's round and a grenade went straight through a raider and on up the street.
+   */
+  private bodyAt(p: Vec3, r: number): Struck | null {
     for (const z of this.sim.zombies) {
       if (!z.alive) continue;
       const dx = p.x - z.pos.x, dz = p.z - z.pos.z;
@@ -274,17 +281,25 @@ export class Explosives {
       if (dx * dx + dz * dz > rr * rr) continue;
       const top = z.state === 'down' ? 0.5 : z.def.height;
       if (p.y < z.pos.y - 0.05 || p.y > z.pos.y + top) continue;
-      return z;
+      return { pos: z.pos, height: z.def.height };
+    }
+    for (const o of this.sim.raid.raiders) {
+      if (!o.alive) continue;
+      const dx = p.x - o.pos.x, dz = p.z - o.pos.z;
+      const rr = RAID.radius + r + 0.05;
+      if (dx * dx + dz * dz > rr * rr) continue;
+      if (p.y < o.pos.y - 0.05 || p.y > o.pos.y + RAID.height) continue;
+      return { pos: o.pos, height: RAID.height };
     }
     return null;
   }
 
-  /** The first zombie a fast round passes through between two points. */
-  private zombieOn(a: Vec3, b: Vec3, r: number): Zombie | null {
+  /** The first body a fast round passes through between two points. */
+  private bodyOn(a: Vec3, b: Vec3, r: number): Struck | null {
     const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.3));
     for (let i = 1; i <= n; i++) {
       const k = i / n;
-      const z = this.zombieAt({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }, r);
+      const z = this.bodyAt({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k }, r);
       if (z) return z;
     }
     return null;
