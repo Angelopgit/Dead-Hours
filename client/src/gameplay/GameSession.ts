@@ -51,7 +51,7 @@ import type { VehicleView } from './VehicleView';
 import { Driving, HAND_KEYS, wheelHandKeys } from './Driving';
 import { ExitSpot } from './ExitSpot';
 import { BicycleView, barAngle, type BikePose } from './Bicycles';
-import { HUD, clock, goalDoneLine, limbLine, raiderKilledLine, syringesLine, tookLine } from '../ui/HUD';
+import { HUD, areaNameDue, clock, goalDoneLine, limbLine, raiderKilledLine, syringesLine, tookLine } from '../ui/HUD';
 import { PauseMenu } from '../ui/PauseMenu';
 import { ChatBox } from '../ui/ChatBox';
 import { Inventory } from '../ui/Inventory';
@@ -1385,10 +1385,10 @@ export class GameSession {
 
     this.updateHud(dt);
 
-    // Location notices when crossing into a named area.
+    // Location notices when crossing into a named area. The name waits for a notice that is up (it replaced them).
     this.areaCooldown -= dt;
     const area = areaAt(NEIGHBORHOOD, p.position);
-    if (area !== this.area && this.areaCooldown <= 0 && this.phase === 'playing') {
+    if (area !== this.area && this.areaCooldown <= 0 && this.phase === 'playing' && areaNameDue(this.hud.noticeTitle, this.area)) {
       this.area = area;
       this.areaCooldown = 2.5;
       this.hud.notify(area, '', 1.6);

@@ -94,6 +94,19 @@ export function raiderKilledLine(left: number): string {
 }
 
 /**
+ * Whether an area's name may go up as a notice: when none is showing, or the one showing is the name of the area
+ * just left. It took the place of whatever was up as a survivor crossed a line on the map: a horde's warning with
+ * its seconds, the raid van's, what a supply drop carries. Held back, it goes up once that notice has gone.
+ */
+export function areaNameDue(noticeUp: string, lastArea: string): boolean {
+  return !noticeUp || noticeUp === lastArea;
+}
+
+/** Seconds a notice takes to come up and to fade (its hold between them is each notice's own). */
+const NOTICE_IN = 0.9;
+const NOTICE_OUT = 1.2;
+
+/**
  * The feed's line for a finished goal, from its notice's second line ("Hold off 2 hordes. 2 to go tonight."). The
  * notice alone was not enough: two goals are finished in the very step another notice goes up in its place (the
  * second horde survived brings the first quiet, the last raider RAIDERS ELIMINATED), and their GOAL DONE was never seen.
@@ -528,7 +541,20 @@ export class HUD {
   }
 
   /** Top-center contextual message, e.g. location titles or SUPPLY HELICOPTER INBOUND. */
+  private noticeText = '';
+  private noticeUntil = 0;
+
+  /**
+   * The title of the notice on the screen, '' once it has faded (an area's name waits for it: areaNameDue). By the
+   * clock, as its fade is: a fade that is cut short (the HUD hidden, the night over) leaves nothing held up.
+   */
+  get noticeTitle(): string {
+    return performance.now() < this.noticeUntil ? this.noticeText : '';
+  }
+
   notify(title: string, sub = '', hold = 2.6, tone: '' | 'danger' | 'rare' | 'calm' = ''): void {
+    this.noticeText = title;
+    this.noticeUntil = performance.now() + (NOTICE_IN + hold + NOTICE_OUT) * 1000;
     this.notice.replaceChildren(...richNodes(title), sub ? h('small', {}, ...richNodes(sub)) : '');
     this.notice.classList.toggle('danger', tone === 'danger');
     this.notice.classList.toggle('rare', tone === 'rare');
@@ -537,8 +563,8 @@ export class HUD {
     // While it shows, a phone puts it in the warning's row (there is no room for both above the thumb buttons).
     this.notice.classList.add('showing');
     gsap.timeline()
-      .fromTo(this.notice, { opacity: 0, '--ls': 1.5 }, { opacity: 1, '--ls': 1, duration: 0.9, ease: 'power2.out' })
-      .to(this.notice, { opacity: 0, duration: 1.2, delay: hold, onComplete: () => this.notice.classList.remove('showing') });
+      .fromTo(this.notice, { opacity: 0, '--ls': 1.5 }, { opacity: 1, '--ls': 1, duration: NOTICE_IN, ease: 'power2.out' })
+      .to(this.notice, { opacity: 0, duration: NOTICE_OUT, delay: hold, onComplete: () => this.notice.classList.remove('showing') });
   }
 
   /**

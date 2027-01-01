@@ -2219,5 +2219,43 @@ check(none === null, 'nothing near: full speed');
   check(only && /^Take ammo or bandages/.test(row), `first night: only ammunition and bandages tick "${row.split(':')[0]}" (${only ? 'a swapped or found weapon does not' : `ticked by: ${marks.map((m) => m.trim()).join(' / ') || 'NOTHING'}`})`);
 }
 
+// Stepping into another named area put its name up as a notice over whatever notice was showing: "GAS STATION" took
+// the place of the raid van's VEHICLE APPROACHING and its second line (seen in a solo night), and so of a horde's
+// warning. The name waits for a notice that is up and goes up when it has gone; one area's name still follows another's.
+{
+  const { areaNameDue, HUD } = await import('../src/ui/HUD') as { areaNameDue?: (noticeUp: string, lastArea: string) => boolean; HUD: typeof import('../src/ui/HUD').HUD };
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const asked = /if \(area !== this\.area && this\.areaCooldown <= 0 && this\.phase === 'playing' && areaNameDue\(this\.hud\.noticeTitle, this\.area\)\) \{\s*this\.area = area;/.test(game);
+  const rule = !!areaNameDue && areaNameDue('', 'THE SAFEHOUSE') && areaNameDue('THE SAFEHOUSE', 'THE SAFEHOUSE')
+    && !areaNameDue('VEHICLE APPROACHING', 'THE SAFEHOUSE') && !areaNameDue('HORDE 2 INCOMING', 'HALE STREET');
+  // The HUD says which notice is up, and that none is once it has faded.
+  const gsap = (await import('gsap')).default;
+  const noop = (): void => {};
+  const notice = { classList: { toggle: noop, add: noop, remove: noop }, replaceChildren: noop, style: {} };
+  const hud = Object.create(HUD.prototype) as { notice: unknown; noticeTitle: string };
+  hud.notice = notice;
+  const doc = (globalThis as unknown as { document: { createElement: unknown } }).document;
+  const made = doc.createElement;
+  doc.createElement = () => ({ style: {}, className: '', append: noop, setAttribute: noop });
+  let up = '', still = '', gone = 'never';
+  try {
+    (HUD.prototype.notify as (this: unknown, title: string, sub?: string, hold?: number, tone?: string) => void).call(hud, 'VEHICLE APPROACHING', 'Engine noise from Pell Lane south.', 4, 'danger');
+    up = hud.noticeTitle;
+    gsap.killTweensOf(notice);
+    // It is on the screen 0.9 s coming up, its 4 s, and 1.2 s fading: still up at 6 s, gone at 6.2 s.
+    const now = performance.now.bind(performance);
+    performance.now = () => now() + 6000;
+    still = hud.noticeTitle;
+    performance.now = () => now() + 6200;
+    gone = hud.noticeTitle;
+    performance.now = now;
+  } catch (e) {
+    up = `threw ${String(e).slice(0, 60)}`;
+  }
+  doc.createElement = made;
+  check(asked && rule && up === 'VEHICLE APPROACHING' && still === up && gone === '',
+    `notices: an area's name waits for the notice that is up (${asked ? 'asked before it goes up' : 'NOT asked'}; ${rule ? 'held under a warning, free after its own kind' : 'RULE WRONG'}; the HUD says "${up}" is up, "${still}" 6 s on and "${gone}" once it has faded)`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);
