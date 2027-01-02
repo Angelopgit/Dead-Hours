@@ -297,7 +297,7 @@ section('A round, a bottle or a grenade at a raider');
   const { sim, p, run, events, done } = raidOn(3, STREET, 60, (s) => s.raid.raiders.length === RAID.raiders);
   const floorAt = (x: number, z: number) => { const d = physics.raycast(x, 3, z, 0, -1, 0, 10); return d === null ? 0 : 3 - d; };
   const a = { x: 0, y: floorAt(0, 8), z: 8 }, b = { x: 0, y: floorAt(0, 13), z: 13 };
-  const sent = (what: 'round' | 'molotov' | 'frag'): { far: number; took: number } | null => {
+  const sent = (what: 'round' | 'molotov' | 'frag'): { far: number; took: number; fire: number; plain: number } | null => {
     const t = done ? sim.raid.raiders.find((x) => x.alive && x.health === RAID.health) : undefined;
     if (!t) return null;
     // The survivor and that raider stand where they are put; the rest of the crew is kept out of the way.
@@ -331,12 +331,19 @@ section('A round, a bottle or a grenade at a raider');
     run(4, hold);
     const ended = events.slice(before).find((e) => e.type === (what === 'molotov' ? 'fire' : 'explosion')) as { pos: Vec3 } | undefined;
     sim.explosives.fires.length = 0;
-    return ended ? { far: Math.hypot(ended.pos.x - b.x, ended.pos.z - b.z), took: health - t.health } : null;
+    // What the night reported for that raider: hits marked as the flames', and the rest.
+    const hits = events.slice(before).filter((e) => e.type === 'raiderHit' && e.raider === t.id) as { fire?: boolean }[];
+    const fire = hits.filter((e) => e.fire === true).length;
+    return ended ? { far: Math.hypot(ended.pos.x - b.x, ended.pos.z - b.z), took: health - t.health, fire, plain: hits.length - fire } : null;
   };
   const round = sent('round'), frag = sent('frag'), bottle = sent('molotov');
   check(!!round && round.far < 1 && round.took > 0, `a launcher's round bursts on the raider it strikes (${round ? `${round.far.toFixed(1)} m from them, they took ${round.took.toFixed(0)}` : 'NOTHING BURST'})`);
   check(!!frag && frag.far < 1.5 && frag.took > 0, `a grenade knocks off a raider and drops at their feet (${frag ? `went off ${frag.far.toFixed(1)} m from them, they took ${frag.took.toFixed(0)}` : 'NOTHING BURST'})`);
   check(!!bottle && bottle.far < 1.5, `a Molotov breaks on the raider it strikes (${bottle ? `${bottle.far.toFixed(1)} m from them` : 'NOTHING BROKE'})`);
+  // The flames are reported every tick of the fire (five a second): marked, so a client draws no blood, plays no thud
+  // and shows no hit marker for each (it did, 14 times in 3 s). A blast's hit is not marked.
+  check(!!bottle && bottle.fire >= 3 && bottle.plain === 0 && !!round && round.fire === 0 && round.plain >= 1,
+    `the flames' hits on a raider are marked as fire (${bottle?.fire} of ${(bottle?.fire ?? 0) + (bottle?.plain ?? 0)}), a blast's are not (${round?.fire} of ${(round?.fire ?? 0) + (round?.plain ?? 0)})`);
   sim.dispose();
 }
 

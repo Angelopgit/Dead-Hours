@@ -611,7 +611,7 @@ export class Explosives {
       if (!r.alive) continue;
       const s = this.flamesAt(r.pos, 0.25, 1.2);
       const owner = s > 0.15 ? this.ownerAt(r.pos) : null;
-      if (owner) sim.raid.hit(owner, r, FIRE.playerDps * 1.5 * dt * s, 'torso', r.chest, { x: 0, y: 1, z: 0 });
+      if (owner) sim.raid.hit(owner, r, FIRE.playerDps * 1.5 * dt * s, 'torso', r.chest, { x: 0, y: 1, z: 0 }, false, true);
     }
   }
 

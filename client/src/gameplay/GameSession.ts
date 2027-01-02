@@ -3394,6 +3394,9 @@ export class GameSession {
         break;
       }
       case 'raiderHit': {
+        // Flames they stand in are reported five times a second: no blood, thud or marker for each, as the dead who
+        // burn get none. The one that kills still shows.
+        if (e.fire && !e.killed) break;
         v3(e.pos, A);
         v3(e.dir, B);
         this.effects.blood(A, B, e.damage, { exit: null, killed: e.killed, head: e.zone === 'head', melee: e.melee });

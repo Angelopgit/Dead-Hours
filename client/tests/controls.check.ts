@@ -2285,5 +2285,21 @@ check(none === null, 'nothing near: full speed');
     `reduced flashing: a syringe's colour over the screen comes up to ${on.peak} in ${on.rise} s with it on (${off.peak} in ${off.rise} s with it off)`);
 }
 
+// A raider standing in this survivor's fire: the night reports the flames five times a second, and each report drew
+// blood, played a flesh thud and put up a hit marker (14 of each in 3 s, seen in a solo night), where the dead who
+// burn get none. The reports are marked as fire and the game stays quiet for them; the one that kills still shows.
+{
+  const game = readFileSync(new URL('../src/gameplay/GameSession.ts', import.meta.url), 'utf8');
+  const events = readFileSync(new URL('../../shared/src/sim/events.ts', import.meta.url), 'utf8');
+  const fires = readFileSync(new URL('../../shared/src/sim/Explosives.ts', import.meta.url), 'utf8');
+  const at = game.indexOf("case 'raiderHit': {");
+  const body = at < 0 ? '' : game.slice(at, game.indexOf("case 'raiderDied':", at));
+  const quiet = body.indexOf('if (e.fire && !e.killed) break;');
+  const shown = ['this.effects.blood(', 'audio.flesh(', 'this.hud.hitMarker('].map((s) => body.indexOf(s));
+  const marked = /type: 'raiderHit';[^}]*fire\?: boolean/.test(events) && /sim\.raid\.hit\(owner, r, FIRE\.playerDps[^;]*, false, true\);/.test(fires);
+  check(quiet >= 0 && shown.every((i) => i > quiet) && marked,
+    `raid: a raider burning draws no blood, thud or hit marker for each report of the flames (${quiet < 0 ? 'NOT SKIPPED' : shown.every((i) => i > quiet) ? 'skipped before any of them' : 'SKIPPED TOO LATE'}; ${marked ? 'the fire marks its hits' : 'THE FIRE DOES NOT MARK ITS HITS'})`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nALL CONTROL CHECKS PASSED');
 process.exit(failures ? 1 : 0);

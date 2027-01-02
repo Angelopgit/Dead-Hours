@@ -128,7 +128,8 @@ export type SimEvent =
    */
   | { type: 'raid'; stage: 'inbound' | 'arrived' | 'over'; route: number; pos: Vec3; count: number }
   | { type: 'raiderSpawned'; raider: string; weapon: WeaponId }
-  | { type: 'raiderHit'; raider: string; zone: HitZone; pos: Vec3; dir: Vec3; damage: number; killed: boolean; by: string; melee: boolean }
+  /** `fire`: flames they stand in, reported every tick of the fire (a burning zombie's are not reported at all). */
+  | { type: 'raiderHit'; raider: string; zone: HitZone; pos: Vec3; dir: Vec3; damage: number; killed: boolean; by: string; melee: boolean; fire?: boolean }
   /** `left`: raiders still standing or still in the van. */
   | { type: 'raiderDied'; raider: string; zone: HitZone; dir: Vec3; by: string | null; weapon: WeaponId; left: number }
   /** A dead raider's body was cleared from the simulation (renderers keep the corpse). */

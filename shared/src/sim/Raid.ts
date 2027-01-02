@@ -849,15 +849,15 @@ export class Raid {
     return best;
   }
 
-  /** A survivor's round lands on a raider. */
-  hit(by: SimPlayer, r: Raider, damage: number, zone: HitZone, pos: Vec3, dir: Vec3, melee = false): void {
+  /** A survivor's round lands on a raider (or their blade, their blast, their fire: `fire` marks the flames). */
+  hit(by: SimPlayer, r: Raider, damage: number, zone: HitZone, pos: Vec3, dir: Vec3, melee = false, fire = false): void {
     if (!r.alive) return;
     const dmg = damage * RAID.zones[zone];
     const dealt = Math.min(r.health, dmg);
     r.health -= dmg;
     by.stats.damageDealt += dealt;
     const killed = r.health <= 0;
-    this.sim.emit({ type: 'raiderHit', raider: r.id, zone, pos: { ...pos }, dir: { ...dir }, damage: dealt, killed, by: by.id, melee });
+    this.sim.emit({ type: 'raiderHit', raider: r.id, zone, pos: { ...pos }, dir: { ...dir }, damage: dealt, killed, by: by.id, melee, ...(fire ? { fire: true } : {}) });
     if (killed) this.kill(r, by, zone, dir);
     else r.onHit(by, zone, dir);
   }
