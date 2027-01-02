@@ -244,6 +244,44 @@ section('A thrown frag, end to end');
   cleanup(sim);
 }
 
+section('A grenade that strikes someone');
+{
+  // It knocks off whoever it hits and drops at their feet. The clients fly their own copy of it from the 'thrown'
+  // event and take its place and speed again from each 'bounce' (Throwables.ts), and test no bodies: the copy went
+  // on up the street (9 m past a brute 5 m away) and jumped back when the real one bounced on the ground.
+  const sim = fresh();
+  const p = sim.players.get('p1')!;
+  const z = place(sim, 0, 5, 'brute');
+  const at = { x: z.pos.x, z: z.pos.z };
+  run(sim, 0.3);
+  const eye = p.eye, c = z.chest;
+  const l = Math.hypot(c.x - eye.x, c.y - eye.y, c.z - eye.z);
+  const t = sim.explosives.release(p, 'frag', { origin: eye, dir: { x: (c.x - eye.x) / l, y: (c.y - eye.y) / l, z: (c.z - eye.z) / l } });
+  let drawn: { pos: Vec3; vel: Vec3; rest: boolean } | null = null;
+  let worst = 0, touches = 0, first = '', burst = false;
+  for (let i = 0; i < 60 * 4 && !burst; i++) {
+    if (z.alive) { z.pos.x = at.x; z.pos.z = at.z; }
+    sim.step(DT);
+    physics.world.step();
+    // The client: the night's events, then its own step of the flight.
+    for (const e of sim.drain()) {
+      if (e.type === 'thrown' && e.id === t.id) drawn = { pos: { ...e.pos }, vel: { ...e.vel }, rest: false };
+      if (e.type === 'bounce' && e.id === t.id && drawn) {
+        if (!first) first = e.surface;
+        if (e.surface === 'flesh') touches++;
+        drawn = { pos: { ...e.pos }, vel: { ...e.vel }, rest: e.speed === 0 && Math.hypot(e.vel.x, e.vel.y, e.vel.z) < 0.05 };
+      }
+      if (e.type === 'explosion') burst = true;
+    }
+    if (!drawn || burst) continue;
+    flightStep(physics, drawn, THROWABLES.frag, DT);
+    worst = Math.max(worst, Math.hypot(drawn.pos.x - t.pos.x, drawn.pos.y - t.pos.y, drawn.pos.z - t.pos.z));
+  }
+  check(burst && first === 'flesh' && touches === 1, `the clients are told once that it struck a body (${touches} times, the first bounce reported is off ${first || 'nothing'})`);
+  check(burst && worst < 0.5, `the grenade a client draws stays with the real one (${worst.toFixed(1)} m apart at most)`);
+  cleanup(sim);
+}
+
 section('Molotov');
 {
   const sim = fresh();

@@ -2655,7 +2655,8 @@ export class AudioEngine {
     const t = this.ctx.currentTime;
     const k = Math.min(1, speed / 9);
     const d = this.out(position, 0.06, 2);
-    const soft = surface === 'grass' || surface === 'dirt' || surface === 'fabric';
+    // A body it struck is a dull thump too, not iron on a road.
+    const soft = surface === 'grass' || surface === 'dirt' || surface === 'fabric' || surface === 'flesh';
     if (soft) {
       this.burst(d, t, 'lowpass', 420, 0.7, 0.35 * k, 0.002, 0.07);
       return;

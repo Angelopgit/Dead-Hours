@@ -48,6 +48,8 @@ export interface SimThrowable {
   bouncedAt: number;
   /** A launcher's 40 mm grenade: bursts on the first thing it meets, this big against a frag. */
   shell?: number;
+  /** A grenade: when it last struck a body (clients are told of the first touch, not each step it is against them). */
+  struckAt?: number;
 }
 
 /** One burning patch of spilled fuel. */
@@ -246,6 +248,12 @@ export class Explosives {
           t.vel.x = (-t.vel.x / hl) * 0.8;
           t.vel.z = (-t.vel.z / hl) * 0.8;
           t.vel.y = Math.min(t.vel.y, 0);
+          // Clients fly their own copy and test no bodies: theirs went on up the street and jumped back at the next
+          // bounce on the ground (9 m, thrown from 5). Told of the touch, it drops here as this one does.
+          if (t.struckAt === undefined || sim.time - t.struckAt > 0.5) {
+            sim.emit({ type: 'bounce', id: t.id, pos: { ...t.pos }, vel: { x: 0, y: t.vel.y, z: 0 }, surface: 'flesh', speed: hl });
+          }
+          t.struckAt = sim.time;
         }
         if (sim.time >= t.fuseAt) {
           this.thrown.splice(i, 1);
